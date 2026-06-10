@@ -1,0 +1,3214 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="app-version" content="v1.0.0">
+<title>东官的单词本</title>
+<style>
+:root {
+  --primary: #4A6CF7;
+  --primary-light: #EEF1FE;
+  --success: #10B981;
+  --success-light: #D1FAE5;
+  --danger: #EF4444;
+  --danger-light: #FEE2E2;
+  --warning: #F59E0B;
+  --bg: #F5F7FA;
+  --card-bg: #FFFFFF;
+  --text: #1F2937;
+  --text-secondary: #6B7280;
+  --text-muted: #9CA3AF;
+  --border: #E5E7EB;
+  --border-radius: 12px;
+  --shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+  --shadow-md: 0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.06);
+  --tab-height: 64px;
+  --header-height: 52px;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-overflow-scrolling: touch;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  height: -webkit-fill-available;
+  max-width: 480px;
+  margin: 0 auto;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Header */
+#header {
+  flex-shrink: 0;
+  height: var(--header-height);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  padding-top: env(safe-area-inset-top, 0px);
+  background: var(--card-bg);
+  border-bottom: 1px solid var(--border);
+  z-index: 100;
+}
+#header .title {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+  letter-spacing: 0.5px;
+}
+#header .version {
+  font-size: 11px;
+  color: var(--text-muted);
+  background: var(--bg);
+  padding: 2px 8px;
+  border-radius: 10px;
+}
+
+/* Main content */
+#main {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 8px;
+}
+.tab-content { display: none; padding: 16px; }
+.tab-content.active { display: block; }
+
+/* Bottom Tab Bar */
+#tabbar {
+  flex-shrink: 0;
+  display: flex;
+  height: var(--tab-height);
+  padding-bottom: env(safe-area-inset-bottom, 8px);
+  background: var(--card-bg);
+  border-top: 1px solid var(--border);
+  z-index: 100;
+}
+.tab-btn {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: none;
+  font-size: 11px;
+  color: var(--text-muted);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  min-height: 44px;
+  transition: color 0.15s;
+}
+.tab-btn .tab-icon { font-size: 22px; margin-bottom: 2px; }
+.tab-btn.active { color: var(--primary); font-weight: 600; }
+
+/* Cards */
+.card {
+  background: var(--card-bg);
+  border-radius: var(--border-radius);
+  padding: 16px;
+  margin-bottom: 12px;
+  box-shadow: var(--shadow);
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: transform 0.1s, opacity 0.15s;
+  -webkit-appearance: none;
+  font-family: inherit;
+}
+.btn:active { transform: scale(0.97); }
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-success { background: var(--success); color: #fff; }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-outline { background: transparent; border: 1.5px solid var(--border); color: var(--text); }
+.btn-sm { min-height: 34px; padding: 6px 14px; font-size: 13px; border-radius: 8px; }
+.btn-xs { min-height: 28px; padding: 4px 10px; font-size: 12px; border-radius: 6px; }
+.btn-lg { min-height: 52px; padding: 14px 32px; font-size: 17px; border-radius: 14px; }
+.btn-block { display: flex; width: 100%; }
+.word-actions { display: flex; gap: 6px; flex-shrink: 0; margin-left: 8px; }
+
+/* Input */
+.input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  font-size: 16px;
+  font-family: inherit;
+  background: var(--card-bg);
+  color: var(--text);
+  -webkit-appearance: none;
+  outline: none;
+  transition: border-color 0.15s;
+}
+.input:focus { border-color: var(--primary); }
+.input::placeholder { color: var(--text-muted); }
+
+/* Tags / Chips */
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.tag-primary { background: var(--primary-light); color: var(--primary); }
+.tag-success { background: var(--success-light); color: #059669; }
+.tag-default { background: var(--bg); color: var(--text-secondary); }
+
+/* Word Bank */
+.category-scroll {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 4px 0 12px;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.category-scroll::-webkit-scrollbar { display: none; }
+.cat-chip {
+  flex-shrink: 0;
+  padding: 8px 16px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 500;
+  border: 1.5px solid var(--border);
+  background: var(--card-bg);
+  color: var(--text-secondary);
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: all 0.15s;
+  white-space: nowrap;
+  min-height: 36px;
+  display: flex;
+  align-items: center;
+}
+.cat-chip.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+.cat-chip .count { font-size: 11px; margin-left: 4px; opacity: 0.8; }
+
+.word-card {
+  display: flex;
+  align-items: center;
+  padding: 14px 16px;
+  background: var(--card-bg);
+  border-radius: 10px;
+  margin-bottom: 8px;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+.word-card:active { transform: scale(0.99); }
+.word-card .word-info { flex: 1; min-width: 0; }
+.word-card .word-en { font-size: 16px; font-weight: 600; color: var(--text); }
+.word-card .word-cn { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+.word-card .word-meta { display: flex; gap: 6px; margin-top: 4px; flex-wrap: wrap; }
+.word-card .mastery-stars { font-size: 14px; letter-spacing: 2px; }
+
+/* Quiz */
+.progress-bar {
+  width: 100%;
+  height: 6px;
+  background: var(--border);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.progress-bar .fill {
+  height: 100%;
+  background: var(--primary);
+  border-radius: 3px;
+  transition: width 0.3s ease;
+}
+.quiz-card {
+  text-align: center;
+  padding: 32px 20px;
+}
+.quiz-card .quiz-type-tag {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 600;
+  margin-bottom: 20px;
+}
+.quiz-card .quiz-type-tag.en2cn { background: #DBEAFE; color: #1D4ED8; }
+.quiz-card .quiz-type-tag.cn2en { background: #FEF3C7; color: #B45309; }
+.quiz-card .quiz-word {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 28px;
+  word-break: break-word;
+}
+.quiz-card .quiz-word.small { font-size: 20px; }
+.quiz-card .options-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.quiz-card .option-btn {
+  min-height: 52px;
+  padding: 14px 12px;
+  border: 2px solid var(--border);
+  border-radius: 12px;
+  background: var(--card-bg);
+  font-size: 15px;
+  font-weight: 500;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: all 0.15s;
+  -webkit-appearance: none;
+  font-family: inherit;
+  color: var(--text);
+  word-break: break-word;
+}
+.quiz-card .option-btn:active { transform: scale(0.96); }
+.quiz-card .option-btn.correct { border-color: var(--success); background: var(--success-light); color: #065F46; }
+.quiz-card .option-btn.wrong { border-color: var(--danger); background: var(--danger-light); color: #991B1B; animation: shake 0.4s ease; }
+.quiz-card .option-btn:disabled { pointer-events: none; opacity: 0.7; }
+.quiz-card .option-btn.correct:disabled { opacity: 1; }
+.quiz-card .skip-link {
+  display: inline-block;
+  margin-top: 20px;
+  font-size: 13px;
+  color: var(--text-muted);
+  cursor: pointer;
+  padding: 8px;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+@keyframes bounceIn {
+  0% { transform: scale(0.8); opacity: 0; }
+  50% { transform: scale(1.05); }
+  100% { transform: scale(1); opacity: 1; }
+}
+.bounce-in { animation: bounceIn 0.3s ease; }
+
+/* Stats */
+.stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+.stat-item {
+  background: var(--card-bg);
+  border-radius: var(--border-radius);
+  padding: 16px;
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+.stat-item .stat-value {
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--primary);
+}
+.stat-item .stat-label {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-top: 4px;
+}
+.mastery-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.mastery-bar-wrap .m-label {
+  width: 24px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-align: right;
+}
+.mastery-bar-wrap .m-bar {
+  flex: 1;
+  height: 20px;
+  background: var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+.mastery-bar-wrap .m-fill {
+  height: 100%;
+  background: var(--primary);
+  border-radius: 4px;
+  transition: width 0.3s;
+}
+.mastery-bar-wrap .m-count {
+  width: 36px;
+  font-size: 12px;
+  color: var(--text-muted);
+  text-align: left;
+}
+
+.bar-chart {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 120px;
+  padding: 8px 0;
+}
+.bar-chart .bar-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.bar-chart .bar {
+  width: 100%;
+  background: var(--primary);
+  border-radius: 4px 4px 0 0;
+  min-height: 4px;
+  transition: height 0.3s;
+}
+.bar-chart .bar-label {
+  font-size: 10px;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+/* Settings */
+.setting-group {
+  margin-bottom: 20px;
+}
+.setting-group .setting-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border);
+}
+.setting-row:last-child { border-bottom: none; }
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.stepper .step-value {
+  font-size: 18px;
+  font-weight: 700;
+  min-width: 36px;
+  text-align: center;
+}
+.stepper .step-btn {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  background: var(--card-bg);
+  font-size: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: manipulation;
+}
+
+/* Slider */
+input[type="range"] {
+  -webkit-appearance: none;
+  width: 120px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--border);
+  outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  background: var(--primary);
+  cursor: pointer;
+}
+
+/* Modal */
+.modal-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 200;
+  animation: fadeIn 0.2s ease;
+}
+.modal-sheet {
+  width: 100%;
+  max-width: 480px;
+  background: var(--card-bg);
+  border-radius: 16px 16px 0 0;
+  padding: 20px 16px;
+  padding-bottom: calc(20px + env(safe-area-inset-bottom, 8px));
+  animation: slideUp 0.25s ease;
+}
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+
+/* Toast */
+.toast {
+  position: fixed;
+  top: 60px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #1F2937;
+  color: #fff;
+  padding: 10px 20px;
+  border-radius: 20px;
+  font-size: 14px;
+  z-index: 300;
+  animation: fadeIn 0.2s ease;
+  pointer-events: none;
+}
+
+/* Empty state */
+.empty-state {
+  text-align: center;
+  padding: 48px 20px;
+  color: var(--text-muted);
+}
+.empty-state .empty-icon { font-size: 48px; margin-bottom: 12px; }
+.empty-state .empty-text { font-size: 15px; }
+
+/* Search */
+.search-wrap {
+  position: relative;
+  margin-bottom: 12px;
+}
+.search-wrap .search-icon {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 16px;
+  pointer-events: none;
+}
+.search-wrap .input { padding-left: 36px; }
+
+/* Scrollbar */
+::-webkit-scrollbar { width: 0; height: 0; }
+
+/* Utility */
+.text-center { text-align: center; }
+.text-muted { color: var(--text-muted); }
+.text-sm { font-size: 13px; }
+.mt-12 { margin-top: 12px; }
+.mt-16 { margin-top: 16px; }
+.mb-8 { margin-bottom: 8px; }
+.mb-12 { margin-bottom: 12px; }
+.mb-16 { margin-bottom: 16px; }
+.flex { display: flex; }
+.gap-8 { gap: 8px; }
+.gap-12 { gap: 12px; }
+.flex-wrap { flex-wrap: wrap; }
+.justify-between { justify-content: space-between; }
+.items-center { align-items: center; }
+.hidden { display: none !important; }
+
+/* 成绩单 */
+.result-summary {
+  text-align: center;
+  padding: 24px 16px;
+}
+.result-summary .big-score {
+  font-size: 56px;
+  font-weight: 800;
+  color: var(--primary);
+}
+.result-summary .score-label { font-size: 14px; color: var(--text-muted); }
+.result-word-list { margin-top: 16px; }
+.result-word-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px;
+  border-radius: 8px;
+  margin-bottom: 6px;
+  background: var(--bg);
+}
+.result-word-item .r-word { font-weight: 600; }
+.result-word-item .r-icons { font-size: 18px; }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111827;
+    --card-bg: #1F2937;
+    --text: #F9FAFB;
+    --text-secondary: #D1D5DB;
+    --text-muted: #6B7280;
+    --border: #374151;
+    --shadow: 0 1px 3px rgba(0,0,0,0.3);
+    --shadow-md: 0 4px 6px rgba(0,0,0,0.4);
+    --primary-light: #1E3A5F;
+  }
+  .quiz-card .quiz-type-tag.en2cn { background: #1E3A5F; color: #93C5FD; }
+  .quiz-card .quiz-type-tag.cn2en { background: #5C4B1F; color: #FCD34D; }
+  .quiz-card .option-btn.correct { background: #064E3B; color: #A7F3D0; }
+  .quiz-card .option-btn.wrong { background: #7F1D1D; color: #FECACA; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="header">
+    <span class="title">🧠 东官的单词本</span>
+    <span class="version" id="versionBadge">v1.0.0</span>
+  </div>
+  <div id="main">
+    <div class="tab-content active" id="tab-wordbank"></div>
+    <div class="tab-content" id="tab-quiz"></div>
+    <div class="tab-content" id="tab-stats"></div>
+    <div class="tab-content" id="tab-settings"></div>
+  </div>
+  <div id="tabbar">
+    <button class="tab-btn active" data-tab="wordbank"><span class="tab-icon">📖</span>单词库</button>
+    <button class="tab-btn" data-tab="quiz"><span class="tab-icon">🎯</span>背单词</button>
+    <button class="tab-btn" data-tab="stats"><span class="tab-icon">📊</span>统计</button>
+    <button class="tab-btn" data-tab="settings"><span class="tab-icon">⚙️</span>设置</button>
+  </div>
+</div>
+
+<div id="modal-container"></div>
+<div id="toast-container"></div>
+
+<script>
+// ============================================================
+// 东官的单词本 v1.0.0
+// Psychology Vocabulary Learner
+// ============================================================
+
+const APP_VERSION = 'v1.0.0';
+
+// ============================================================
+// BUILT-IN VOCABULARY — Psychology terms
+// Referenced from: Penguin Dictionary of Psychology, APA Dictionary
+// ============================================================
+const BUILTIN_VOCABULARY = [
+  // === 1. 心理学流派与理论 (Schools & Theories) ===
+  {id:"psy_0001",english:"psychology",chinese:"心理学",category:"心理学流派与理论"},
+  {id:"psy_0002",english:"behaviorism",chinese:"行为主义",category:"心理学流派与理论"},
+  {id:"psy_0003",english:"cognitivism",chinese:"认知主义",category:"心理学流派与理论"},
+  {id:"psy_0004",english:"psychoanalysis",chinese:"精神分析",category:"心理学流派与理论"},
+  {id:"psy_0005",english:"humanism",chinese:"人本主义",category:"心理学流派与理论"},
+  {id:"psy_0006",english:"structuralism",chinese:"结构主义",category:"心理学流派与理论"},
+  {id:"psy_0007",english:"functionalism",chinese:"功能主义",category:"心理学流派与理论"},
+  {id:"psy_0008",english:"Gestalt psychology",chinese:"格式塔心理学",category:"心理学流派与理论"},
+  {id:"psy_0009",english:"existential psychology",chinese:"存在主义心理学",category:"心理学流派与理论"},
+  {id:"psy_0010",english:"positive psychology",chinese:"积极心理学",category:"心理学流派与理论"},
+  {id:"psy_0011",english:"eclecticism",chinese:"折中主义",category:"心理学流派与理论"},
+  {id:"psy_0012",english:"evolutionary psychology",chinese:"进化心理学",category:"心理学流派与理论"},
+  {id:"psy_0013",english:"biological psychology",chinese:"生物心理学",category:"心理学流派与理论"},
+  {id:"psy_0014",english:"cross-cultural psychology",chinese:"跨文化心理学",category:"心理学流派与理论"},
+  {id:"psy_0015",english:"feminist psychology",chinese:"女性主义心理学",category:"心理学流派与理论"},
+  {id:"psy_0016",english:"transpersonal psychology",chinese:"超个人心理学",category:"心理学流派与理论"},
+  {id:"psy_0017",english:"phenomenology",chinese:"现象学",category:"心理学流派与理论"},
+  {id:"psy_0018",english:"pragmatism",chinese:"实用主义",category:"心理学流派与理论"},
+  {id:"psy_0019",english:"empiricism",chinese:"经验主义",category:"心理学流派与理论"},
+  {id:"psy_0020",english:"rationalism",chinese:"理性主义",category:"心理学流派与理论"},
+  {id:"psy_0021",english:"nativism",chinese:"先天论",category:"心理学流派与理论"},
+  {id:"psy_0022",english:"associationism",chinese:"联想主义",category:"心理学流派与理论"},
+  {id:"psy_0023",english:"introspectionism",chinese:"内省主义",category:"心理学流派与理论"},
+  {id:"psy_0024",english:"connectionism",chinese:"联结主义",category:"心理学流派与理论"},
+  {id:"psy_0025",english:"constructivism",chinese:"建构主义",category:"心理学流派与理论"},
+  {id:"psy_0026",english:"social constructionism",chinese:"社会建构主义",category:"心理学流派与理论"},
+  {id:"psy_0027",english:"reductionism",chinese:"还原论",category:"心理学流派与理论"},
+  {id:"psy_0028",english:"holism",chinese:"整体论",category:"心理学流派与理论"},
+  {id:"psy_0029",english:"determinism",chinese:"决定论",category:"心理学流派与理论"},
+  {id:"psy_0030",english:"free will",chinese:"自由意志",category:"心理学流派与理论"},
+  {id:"psy_0031",english:"mind-body dualism",chinese:"心身二元论",category:"心理学流派与理论"},
+  {id:"psy_0032",english:"monism",chinese:"一元论",category:"心理学流派与理论"},
+  {id:"psy_0033",english:"epiphenomenalism",chinese:"副现象论",category:"心理学流派与理论"},
+  {id:"psy_0034",english:"operant behaviorism",chinese:"操作性行为主义",category:"心理学流派与理论"},
+  {id:"psy_0035",english:"radical behaviorism",chinese:"激进行为主义",category:"心理学流派与理论"},
+  {id:"psy_0036",english:"neobehaviorism",chinese:"新行为主义",category:"心理学流派与理论"},
+  {id:"psy_0037",english:"depth psychology",chinese:"深层心理学",category:"心理学流派与理论"},
+  {id:"psy_0038",english:"individual psychology",chinese:"个体心理学",category:"心理学流派与理论"},
+  {id:"psy_0039",english:"analytical psychology",chinese:"分析心理学",category:"心理学流派与理论"},
+  {id:"psy_0040",english:"ego psychology",chinese:"自我心理学",category:"心理学流派与理论"},
+  {id:"psy_0041",english:"object relations theory",chinese:"客体关系理论",category:"心理学流派与理论"},
+  {id:"psy_0042",english:"attachment theory",chinese:"依恋理论",category:"心理学流派与理论"},
+  {id:"psy_0043",english:"self psychology",chinese:"自体心理学",category:"心理学流派与理论"},
+  {id:"psy_0044",english:"cognitive science",chinese:"认知科学",category:"心理学流派与理论"},
+  {id:"psy_0045",english:"neuropsychology",chinese:"神经心理学",category:"心理学流派与理论"},
+  {id:"psy_0046",english:"cognitive neuroscience",chinese:"认知神经科学",category:"心理学流派与理论"},
+  {id:"psy_0047",english:"affective neuroscience",chinese:"情感神经科学",category:"心理学流派与理论"},
+  {id:"psy_0048",english:"social neuroscience",chinese:"社会神经科学",category:"心理学流派与理论"},
+  {id:"psy_0049",english:"developmental cognitive neuroscience",chinese:"发展认知神经科学",category:"心理学流派与理论"},
+  {id:"psy_0050",english:"cultural neuroscience",chinese:"文化神经科学",category:"心理学流派与理论"},
+  {id:"psy_0051",english:"computational neuroscience",chinese:"计算神经科学",category:"心理学流派与理论"},
+  {id:"psy_0052",english:"psychophysics",chinese:"心理物理学",category:"心理学流派与理论"},
+  {id:"psy_0053",english:"psychobiology",chinese:"心理生物学",category:"心理学流派与理论"},
+  {id:"psy_0054",english:"sociobiology",chinese:"社会生物学",category:"心理学流派与理论"},
+  {id:"psy_0055",english:"ethology",chinese:"动物行为学",category:"心理学流派与理论"},
+  {id:"psy_0056",english:"comparative psychology",chinese:"比较心理学",category:"心理学流派与理论"},
+  {id:"psy_0057",english:"ecological psychology",chinese:"生态心理学",category:"心理学流派与理论"},
+  {id:"psy_0058",english:"environmental psychology",chinese:"环境心理学",category:"心理学流派与理论"},
+  {id:"psy_0059",english:"community psychology",chinese:"社区心理学",category:"心理学流派与理论"},
+  {id:"psy_0060",english:"critical psychology",chinese:"批判心理学",category:"心理学流派与理论"},
+  {id:"psy_0061",english:"discursive psychology",chinese:"话语心理学",category:"心理学流派与理论"},
+  {id:"psy_0062",english:"narrative psychology",chinese:"叙事心理学",category:"心理学流派与理论"},
+  {id:"psy_0063",english:"indigenous psychology",chinese:"本土心理学",category:"心理学流派与理论"},
+  {id:"psy_0064",english:"Buddhist psychology",chinese:"佛教心理学",category:"心理学流派与理论"},
+  {id:"psy_0065",english:"psychodynamic theory",chinese:"心理动力学理论",category:"心理学流派与理论"},
+  {id:"psy_0066",english:"information processing theory",chinese:"信息加工理论",category:"心理学流派与理论"},
+  {id:"psy_0067",english:"ecological systems theory",chinese:"生态系统理论",category:"心理学流派与理论"},
+  {id:"psy_0068",english:"dynamic systems theory",chinese:"动力系统理论",category:"心理学流派与理论"},
+  {id:"psy_0069",english:"chaos theory",chinese:"混沌理论",category:"心理学流派与理论"},
+  {id:"psy_0070",english:"field theory",chinese:"场论",category:"心理学流派与理论"},
+  {id:"psy_0071",english:"attribution theory",chinese:"归因理论",category:"心理学流派与理论"},
+  {id:"psy_0072",english:"social learning theory",chinese:"社会学习理论",category:"心理学流派与理论"},
+  {id:"psy_0073",english:"social exchange theory",chinese:"社会交换理论",category:"心理学流派与理论"},
+  {id:"psy_0074",english:"social identity theory",chinese:"社会认同理论",category:"心理学流派与理论"},
+  {id:"psy_0075",english:"self-determination theory",chinese:"自我决定理论",category:"心理学流派与理论"},
+  {id:"psy_0076",english:"terror management theory",chinese:"恐惧管理理论",category:"心理学流派与理论"},
+  {id:"psy_0077",english:"cognitive dissonance theory",chinese:"认知失调理论",category:"心理学流派与理论"},
+  {id:"psy_0078",english:"drive theory",chinese:"驱力理论",category:"心理学流派与理论"},
+  {id:"psy_0079",english:"activation-synthesis theory",chinese:"激活-合成理论",category:"心理学流派与理论"},
+  {id:"psy_0080",english:"gate control theory",chinese:"闸门控制理论",category:"心理学流派与理论"},
+  {id:"psy_0081",english:"opponent-process theory",chinese:"拮抗过程理论",category:"心理学流派与理论"},
+  {id:"psy_0082",english:"signal detection theory",chinese:"信号检测论",category:"心理学流派与理论"},
+  {id:"psy_0083",english:"prospect theory",chinese:"前景理论",category:"心理学流派与理论"},
+  {id:"psy_0084",english:"dual-process theory",chinese:"双加工理论",category:"心理学流派与理论"},
+  {id:"psy_0085",english:"somatic marker hypothesis",chinese:"躯体标记假说",category:"心理学流派与理论"},
+  {id:"psy_0086",english:"James-Lange theory",chinese:"詹姆斯-兰格理论",category:"心理学流派与理论"},
+  {id:"psy_0087",english:"Cannon-Bard theory",chinese:"坎农-巴德理论",category:"心理学流派与理论"},
+  {id:"psy_0088",english:"Schachter-Singer theory",chinese:"沙赫特-辛格理论",category:"心理学流派与理论"},
+  {id:"psy_0089",english:"Yerkes-Dodson law",chinese:"耶克斯-多德森定律",category:"心理学流派与理论"},
+
+  // === 2. 研究方法与统计 (Research Methods & Statistics) ===
+  {id:"psy_0100",english:"hypothesis",chinese:"假设",category:"研究方法与统计"},
+  {id:"psy_0101",english:"null hypothesis",chinese:"零假设",category:"研究方法与统计"},
+  {id:"psy_0102",english:"alternative hypothesis",chinese:"备择假设",category:"研究方法与统计"},
+  {id:"psy_0103",english:"variable",chinese:"变量",category:"研究方法与统计"},
+  {id:"psy_0104",english:"independent variable",chinese:"自变量",category:"研究方法与统计"},
+  {id:"psy_0105",english:"dependent variable",chinese:"因变量",category:"研究方法与统计"},
+  {id:"psy_0106",english:"confounding variable",chinese:"混淆变量",category:"研究方法与统计"},
+  {id:"psy_0107",english:"extraneous variable",chinese:"额外变量",category:"研究方法与统计"},
+  {id:"psy_0108",english:"control variable",chinese:"控制变量",category:"研究方法与统计"},
+  {id:"psy_0109",english:"mediating variable",chinese:"中介变量",category:"研究方法与统计"},
+  {id:"psy_0110",english:"moderating variable",chinese:"调节变量",category:"研究方法与统计"},
+  {id:"psy_0111",english:"operational definition",chinese:"操作性定义",category:"研究方法与统计"},
+  {id:"psy_0112",english:"correlation",chinese:"相关",category:"研究方法与统计"},
+  {id:"psy_0113",english:"causation",chinese:"因果关系",category:"研究方法与统计"},
+  {id:"psy_0114",english:"spurious correlation",chinese:"虚假相关",category:"研究方法与统计"},
+  {id:"psy_0115",english:"positive correlation",chinese:"正相关",category:"研究方法与统计"},
+  {id:"psy_0116",english:"negative correlation",chinese:"负相关",category:"研究方法与统计"},
+  {id:"psy_0117",english:"correlation coefficient",chinese:"相关系数",category:"研究方法与统计"},
+  {id:"psy_0118",english:"Pearson correlation",chinese:"皮尔逊相关",category:"研究方法与统计"},
+  {id:"psy_0119",english:"Spearman correlation",chinese:"斯皮尔曼相关",category:"研究方法与统计"},
+  {id:"psy_0120",english:"regression analysis",chinese:"回归分析",category:"研究方法与统计"},
+  {id:"psy_0121",english:"multiple regression",chinese:"多元回归",category:"研究方法与统计"},
+  {id:"psy_0122",english:"logistic regression",chinese:"逻辑回归",category:"研究方法与统计"},
+  {id:"psy_0123",english:"factor analysis",chinese:"因素分析",category:"研究方法与统计"},
+  {id:"psy_0124",english:"principal component analysis",chinese:"主成分分析",category:"研究方法与统计"},
+  {id:"psy_0125",english:"ANOVA",chinese:"方差分析",category:"研究方法与统计"},
+  {id:"psy_0126",english:"MANOVA",chinese:"多元方差分析",category:"研究方法与统计"},
+  {id:"psy_0127",english:"ANCOVA",chinese:"协方差分析",category:"研究方法与统计"},
+  {id:"psy_0128",english:"t-test",chinese:"t检验",category:"研究方法与统计"},
+  {id:"psy_0129",english:"chi-square test",chinese:"卡方检验",category:"研究方法与统计"},
+  {id:"psy_0130",english:"standard deviation",chinese:"标准差",category:"研究方法与统计"},
+  {id:"psy_0131",english:"standard error",chinese:"标准误",category:"研究方法与统计"},
+  {id:"psy_0132",english:"variance",chinese:"方差",category:"研究方法与统计"},
+  {id:"psy_0133",english:"mean",chinese:"均值",category:"研究方法与统计"},
+  {id:"psy_0134",english:"median",chinese:"中位数",category:"研究方法与统计"},
+  {id:"psy_0135",english:"mode",chinese:"众数",category:"研究方法与统计"},
+  {id:"psy_0136",english:"normal distribution",chinese:"正态分布",category:"研究方法与统计"},
+  {id:"psy_0137",english:"skewness",chinese:"偏度",category:"研究方法与统计"},
+  {id:"psy_0138",english:"kurtosis",chinese:"峰度",category:"研究方法与统计"},
+  {id:"psy_0139",english:"statistical significance",chinese:"统计显著性",category:"研究方法与统计"},
+  {id:"psy_0140",english:"p-value",chinese:"p值",category:"研究方法与统计"},
+  {id:"psy_0141",english:"Type I error",chinese:"第一类错误",category:"研究方法与统计"},
+  {id:"psy_0142",english:"Type II error",chinese:"第二类错误",category:"研究方法与统计"},
+  {id:"psy_0143",english:"effect size",chinese:"效应量",category:"研究方法与统计"},
+  {id:"psy_0144",english:"Cohen's d",chinese:"科恩d值",category:"研究方法与统计"},
+  {id:"psy_0145",english:"confidence interval",chinese:"置信区间",category:"研究方法与统计"},
+  {id:"psy_0146",english:"meta-analysis",chinese:"元分析",category:"研究方法与统计"},
+  {id:"psy_0147",english:"systematic review",chinese:"系统综述",category:"研究方法与统计"},
+  {id:"psy_0148",english:"replication",chinese:"可重复性",category:"研究方法与统计"},
+  {id:"psy_0149",english:"replication crisis",chinese:"可重复性危机",category:"研究方法与统计"},
+  {id:"psy_0150",english:"randomization",chinese:"随机化",category:"研究方法与统计"},
+  {id:"psy_0151",english:"random assignment",chinese:"随机分配",category:"研究方法与统计"},
+  {id:"psy_0152",english:"random sampling",chinese:"随机抽样",category:"研究方法与统计"},
+  {id:"psy_0153",english:"stratified sampling",chinese:"分层抽样",category:"研究方法与统计"},
+  {id:"psy_0154",english:"convenience sampling",chinese:"便利抽样",category:"研究方法与统计"},
+  {id:"psy_0155",english:"snowball sampling",chinese:"滚雪球抽样",category:"研究方法与统计"},
+  {id:"psy_0156",english:"experiment",chinese:"实验",category:"研究方法与统计"},
+  {id:"psy_0157",english:"quasi-experiment",chinese:"准实验",category:"研究方法与统计"},
+  {id:"psy_0158",english:"natural experiment",chinese:"自然实验",category:"研究方法与统计"},
+  {id:"psy_0159",english:"field experiment",chinese:"现场实验",category:"研究方法与统计"},
+  {id:"psy_0160",english:"laboratory experiment",chinese:"实验室实验",category:"研究方法与统计"},
+  {id:"psy_0161",english:"control group",chinese:"控制组",category:"研究方法与统计"},
+  {id:"psy_0162",english:"experimental group",chinese:"实验组",category:"研究方法与统计"},
+  {id:"psy_0163",english:"placebo control",chinese:"安慰剂对照",category:"研究方法与统计"},
+  {id:"psy_0164",english:"double-blind",chinese:"双盲",category:"研究方法与统计"},
+  {id:"psy_0165",english:"single-blind",chinese:"单盲",category:"研究方法与统计"},
+  {id:"psy_0166",english:"internal validity",chinese:"内部效度",category:"研究方法与统计"},
+  {id:"psy_0167",english:"external validity",chinese:"外部效度",category:"研究方法与统计"},
+  {id:"psy_0168",english:"ecological validity",chinese:"生态效度",category:"研究方法与统计"},
+  {id:"psy_0169",english:"construct validity",chinese:"结构效度",category:"研究方法与统计"},
+  {id:"psy_0170",english:"face validity",chinese:"表面效度",category:"研究方法与统计"},
+  {id:"psy_0171",english:"content validity",chinese:"内容效度",category:"研究方法与统计"},
+  {id:"psy_0172",english:"criterion validity",chinese:"效标效度",category:"研究方法与统计"},
+  {id:"psy_0173",english:"concurrent validity",chinese:"同时效度",category:"研究方法与统计"},
+  {id:"psy_0174",english:"predictive validity",chinese:"预测效度",category:"研究方法与统计"},
+  {id:"psy_0175",english:"reliability",chinese:"信度",category:"研究方法与统计"},
+  {id:"psy_0176",english:"test-retest reliability",chinese:"重测信度",category:"研究方法与统计"},
+  {id:"psy_0177",english:"internal consistency",chinese:"内部一致性",category:"研究方法与统计"},
+  {id:"psy_0178",english:"Cronbach's alpha",chinese:"克隆巴赫α系数",category:"研究方法与统计"},
+  {id:"psy_0179",english:"inter-rater reliability",chinese:"评分者间信度",category:"研究方法与统计"},
+  {id:"psy_0180",english:"split-half reliability",chinese:"分半信度",category:"研究方法与统计"},
+  {id:"psy_0181",english:"qualitative research",chinese:"定性研究",category:"研究方法与统计"},
+  {id:"psy_0182",english:"quantitative research",chinese:"定量研究",category:"研究方法与统计"},
+  {id:"psy_0183",english:"mixed methods",chinese:"混合方法",category:"研究方法与统计"},
+  {id:"psy_0184",english:"case study",chinese:"个案研究",category:"研究方法与统计"},
+  {id:"psy_0185",english:"longitudinal study",chinese:"纵向研究",category:"研究方法与统计"},
+  {id:"psy_0186",english:"cross-sectional study",chinese:"横断研究",category:"研究方法与统计"},
+  {id:"psy_0187",english:"cohort study",chinese:"队列研究",category:"研究方法与统计"},
+  {id:"psy_0188",english:"survey",chinese:"问卷调查",category:"研究方法与统计"},
+  {id:"psy_0189",english:"interview",chinese:"访谈",category:"研究方法与统计"},
+  {id:"psy_0190",english:"focus group",chinese:"焦点小组",category:"研究方法与统计"},
+  {id:"psy_0191",english:"observation",chinese:"观察法",category:"研究方法与统计"},
+  {id:"psy_0192",english:"naturalistic observation",chinese:"自然观察",category:"研究方法与统计"},
+  {id:"psy_0193",english:"participant observation",chinese:"参与观察",category:"研究方法与统计"},
+  {id:"psy_0194",english:"ethnography",chinese:"民族志",category:"研究方法与统计"},
+  {id:"psy_0195",english:"grounded theory",chinese:"扎根理论",category:"研究方法与统计"},
+  {id:"psy_0196",english:"content analysis",chinese:"内容分析",category:"研究方法与统计"},
+  {id:"psy_0197",english:"thematic analysis",chinese:"主题分析",category:"研究方法与统计"},
+  {id:"psy_0198",english:"discourse analysis",chinese:"话语分析",category:"研究方法与统计"},
+  {id:"psy_0199",english:"informed consent",chinese:"知情同意",category:"研究方法与统计"},
+  {id:"psy_0200",english:"debriefing",chinese:"事后解释",category:"研究方法与统计"},
+  {id:"psy_0201",english:"confederate",chinese:"实验同谋",category:"研究方法与统计"},
+  {id:"psy_0202",english:"demand characteristics",chinese:"要求特征",category:"研究方法与统计"},
+  {id:"psy_0203",english:"social desirability bias",chinese:"社会赞许性偏差",category:"研究方法与统计"},
+  {id:"psy_0204",english:"experimenter bias",chinese:"实验者偏差",category:"研究方法与统计"},
+  {id:"psy_0205",english:"Hawthorne effect",chinese:"霍桑效应",category:"研究方法与统计"},
+  {id:"psy_0206",english:"order effect",chinese:"顺序效应",category:"研究方法与统计"},
+  {id:"psy_0207",english:"practice effect",chinese:"练习效应",category:"研究方法与统计"},
+  {id:"psy_0208",english:"fatigue effect",chinese:"疲劳效应",category:"研究方法与统计"},
+  {id:"psy_0209",english:"carryover effect",chinese:"延续效应",category:"研究方法与统计"},
+  {id:"psy_0210",english:"counterbalancing",chinese:"平衡抵消",category:"研究方法与统计"},
+  {id:"psy_0211",english:"Latin square design",chinese:"拉丁方设计",category:"研究方法与统计"},
+  {id:"psy_0212",english:"between-subjects design",chinese:"被试间设计",category:"研究方法与统计"},
+  {id:"psy_0213",english:"within-subjects design",chinese:"被试内设计",category:"研究方法与统计"},
+  {id:"psy_0214",english:"mixed design",chinese:"混合设计",category:"研究方法与统计"},
+  {id:"psy_0215",english:"power analysis",chinese:"统计功效分析",category:"研究方法与统计"},
+  {id:"psy_0216",english:"sample size",chinese:"样本量",category:"研究方法与统计"},
+  {id:"psy_0217",english:"population",chinese:"总体",category:"研究方法与统计"},
+  {id:"psy_0218",english:"sample",chinese:"样本",category:"研究方法与统计"},
+  {id:"psy_0219",english:"representative sample",chinese:"代表性样本",category:"研究方法与统计"},
+  {id:"psy_0220",english:"outlier",chinese:"异常值",category:"研究方法与统计"},
+  {id:"psy_0221",english:"missing data",chinese:"缺失数据",category:"研究方法与统计"},
+  {id:"psy_0222",english:"data mining",chinese:"数据挖掘",category:"研究方法与统计"},
+  {id:"psy_0223",english:"Big Data",chinese:"大数据",category:"研究方法与统计"},
+  {id:"psy_0224",english:"machine learning",chinese:"机器学习",category:"研究方法与统计"},
+  {id:"psy_0225",english:"scatterplot",chinese:"散点图",category:"研究方法与统计"},
+  {id:"psy_0226",english:"histogram",chinese:"直方图",category:"研究方法与统计"},
+  {id:"psy_0227",english:"box plot",chinese:"箱线图",category:"研究方法与统计"},
+  {id:"psy_0228",english:"bar chart",chinese:"条形图",category:"研究方法与统计"},
+  {id:"psy_0229",english:"Likert scale",chinese:"李克特量表",category:"研究方法与统计"},
+  {id:"psy_0230",english:"semantic differential",chinese:"语义差异量表",category:"研究方法与统计"},
+  {id:"psy_0231",english:"visual analog scale",chinese:"视觉模拟量表",category:"研究方法与统计"},
+  {id:"psy_0232",english:"pilot study",chinese:"预研究",category:"研究方法与统计"},
+  {id:"psy_0233",english:"IRB",chinese:"机构审查委员会",category:"研究方法与统计"},
+  {id:"psy_0234",english:"ethics",chinese:"伦理",category:"研究方法与统计"},
+
+  // === 3. 认知心理学 (Cognitive Psychology) ===
+  {id:"psy_0300",english:"cognition",chinese:"认知",category:"认知心理学"},
+  {id:"psy_0301",english:"metacognition",chinese:"元认知",category:"认知心理学"},
+  {id:"psy_0302",english:"attention",chinese:"注意",category:"认知心理学"},
+  {id:"psy_0303",english:"selective attention",chinese:"选择性注意",category:"认知心理学"},
+  {id:"psy_0304",english:"divided attention",chinese:"分配性注意",category:"认知心理学"},
+  {id:"psy_0305",english:"sustained attention",chinese:"持续性注意",category:"认知心理学"},
+  {id:"psy_0306",english:"attentional blink",chinese:"注意瞬脱",category:"认知心理学"},
+  {id:"psy_0307",english:"inattentional blindness",chinese:"无意视盲",category:"认知心理学"},
+  {id:"psy_0308",english:"change blindness",chinese:"变化盲视",category:"认知心理学"},
+  {id:"psy_0309",english:"cocktail party effect",chinese:"鸡尾酒会效应",category:"认知心理学"},
+  {id:"psy_0310",english:"Stroop effect",chinese:"斯特鲁普效应",category:"认知心理学"},
+  {id:"psy_0311",english:"perception",chinese:"知觉",category:"认知心理学"},
+  {id:"psy_0312",english:"bottom-up processing",chinese:"自下而上加工",category:"认知心理学"},
+  {id:"psy_0313",english:"top-down processing",chinese:"自上而下加工",category:"认知心理学"},
+  {id:"psy_0314",english:"pattern recognition",chinese:"模式识别",category:"认知心理学"},
+  {id:"psy_0315",english:"feature detection",chinese:"特征检测",category:"认知心理学"},
+  {id:"psy_0316",english:"template matching",chinese:"模板匹配",category:"认知心理学"},
+  {id:"psy_0317",english:"memory",chinese:"记忆",category:"认知心理学"},
+  {id:"psy_0318",english:"sensory memory",chinese:"感觉记忆",category:"认知心理学"},
+  {id:"psy_0319",english:"short-term memory",chinese:"短时记忆",category:"认知心理学"},
+  {id:"psy_0320",english:"long-term memory",chinese:"长时记忆",category:"认知心理学"},
+  {id:"psy_0321",english:"working memory",chinese:"工作记忆",category:"认知心理学"},
+  {id:"psy_0322",english:"iconic memory",chinese:"图像记忆",category:"认知心理学"},
+  {id:"psy_0323",english:"echoic memory",chinese:"回声记忆",category:"认知心理学"},
+  {id:"psy_0324",english:"episodic memory",chinese:"情景记忆",category:"认知心理学"},
+  {id:"psy_0325",english:"semantic memory",chinese:"语义记忆",category:"认知心理学"},
+  {id:"psy_0326",english:"procedural memory",chinese:"程序性记忆",category:"认知心理学"},
+  {id:"psy_0327",english:"declarative memory",chinese:"陈述性记忆",category:"认知心理学"},
+  {id:"psy_0328",english:"autobiographical memory",chinese:"自传体记忆",category:"认知心理学"},
+  {id:"psy_0329",english:"flashbulb memory",chinese:"闪光灯记忆",category:"认知心理学"},
+  {id:"psy_0330",english:"prospective memory",chinese:"前瞻记忆",category:"认知心理学"},
+  {id:"psy_0331",english:"encoding",chinese:"编码",category:"认知心理学"},
+  {id:"psy_0332",english:"storage",chinese:"储存",category:"认知心理学"},
+  {id:"psy_0333",english:"retrieval",chinese:"提取",category:"认知心理学"},
+  {id:"psy_0334",english:"elaborative rehearsal",chinese:"精细复述",category:"认知心理学"},
+  {id:"psy_0335",english:"maintenance rehearsal",chinese:"维持性复述",category:"认知心理学"},
+  {id:"psy_0336",english:"chunking",chinese:"组块化",category:"认知心理学"},
+  {id:"psy_0337",english:"mnemonic",chinese:"记忆术",category:"认知心理学"},
+  {id:"psy_0338",english:"method of loci",chinese:"位置记忆法",category:"认知心理学"},
+  {id:"psy_0339",english:"levels of processing",chinese:"加工水平",category:"认知心理学"},
+  {id:"psy_0340",english:"encoding specificity",chinese:"编码特异性",category:"认知心理学"},
+  {id:"psy_0341",english:"context-dependent memory",chinese:"情境依赖记忆",category:"认知心理学"},
+  {id:"psy_0342",english:"state-dependent memory",chinese:"状态依赖记忆",category:"认知心理学"},
+  {id:"psy_0343",english:"mood-congruent memory",chinese:"心境一致记忆",category:"认知心理学"},
+  {id:"psy_0344",english:"serial position effect",chinese:"系列位置效应",category:"认知心理学"},
+  {id:"psy_0345",english:"primacy effect",chinese:"首因效应",category:"认知心理学"},
+  {id:"psy_0346",english:"recency effect",chinese:"近因效应",category:"认知心理学"},
+  {id:"psy_0347",english:"forgetting curve",chinese:"遗忘曲线",category:"认知心理学"},
+  {id:"psy_0348",english:"interference theory",chinese:"干扰理论",category:"认知心理学"},
+  {id:"psy_0349",english:"proactive interference",chinese:"前摄干扰",category:"认知心理学"},
+  {id:"psy_0350",english:"retroactive interference",chinese:"倒摄干扰",category:"认知心理学"},
+  {id:"psy_0351",english:"retrieval failure",chinese:"提取失败",category:"认知心理学"},
+  {id:"psy_0352",english:"tip-of-the-tongue phenomenon",chinese:"舌尖现象",category:"认知心理学"},
+  {id:"psy_0353",english:"schema",chinese:"图式",category:"认知心理学"},
+  {id:"psy_0354",english:"script",chinese:"脚本",category:"认知心理学"},
+  {id:"psy_0355",english:"mental model",chinese:"心理模型",category:"认知心理学"},
+  {id:"psy_0356",english:"prototype",chinese:"原型",category:"认知心理学"},
+  {id:"psy_0357",english:"exemplar",chinese:"样例",category:"认知心理学"},
+  {id:"psy_0358",english:"concept",chinese:"概念",category:"认知心理学"},
+  {id:"psy_0359",english:"category",chinese:"类别",category:"认知心理学"},
+  {id:"psy_0360",english:"reasoning",chinese:"推理",category:"认知心理学"},
+  {id:"psy_0361",english:"deductive reasoning",chinese:"演绎推理",category:"认知心理学"},
+  {id:"psy_0362",english:"inductive reasoning",chinese:"归纳推理",category:"认知心理学"},
+  {id:"psy_0363",english:"syllogism",chinese:"三段论",category:"认知心理学"},
+  {id:"psy_0364",english:"problem solving",chinese:"问题解决",category:"认知心理学"},
+  {id:"psy_0365",english:"decision making",chinese:"决策",category:"认知心理学"},
+  {id:"psy_0366",english:"judgment",chinese:"判断",category:"认知心理学"},
+  {id:"psy_0367",english:"heuristic",chinese:"启发式",category:"认知心理学"},
+  {id:"psy_0368",english:"availability heuristic",chinese:"可得性启发式",category:"认知心理学"},
+  {id:"psy_0369",english:"representativeness heuristic",chinese:"代表性启发式",category:"认知心理学"},
+  {id:"psy_0370",english:"anchoring effect",chinese:"锚定效应",category:"认知心理学"},
+  {id:"psy_0371",english:"framing effect",chinese:"框架效应",category:"认知心理学"},
+  {id:"psy_0372",english:"confirmation bias",chinese:"确认偏差",category:"认知心理学"},
+  {id:"psy_0373",english:"hindsight bias",chinese:"后见之明偏差",category:"认知心理学"},
+  {id:"psy_0374",english:"overconfidence bias",chinese:"过度自信偏差",category:"认知心理学"},
+  {id:"psy_0375",english:"functional fixedness",chinese:"功能固着",category:"认知心理学"},
+  {id:"psy_0376",english:"mental set",chinese:"心理定势",category:"认知心理学"},
+  {id:"psy_0377",english:"insight",chinese:"顿悟",category:"认知心理学"},
+  {id:"psy_0378",english:"incubation",chinese:"酝酿",category:"认知心理学"},
+  {id:"psy_0379",english:"algorithm",chinese:"算法",category:"认知心理学"},
+  {id:"psy_0380",english:"means-end analysis",chinese:"手段-目的分析",category:"认知心理学"},
+  {id:"psy_0381",english:"language",chinese:"语言",category:"认知心理学"},
+  {id:"psy_0382",english:"phoneme",chinese:"音位",category:"认知心理学"},
+  {id:"psy_0383",english:"morpheme",chinese:"语素",category:"认知心理学"},
+  {id:"psy_0384",english:"syntax",chinese:"句法",category:"认知心理学"},
+  {id:"psy_0385",english:"semantics",chinese:"语义",category:"认知心理学"},
+  {id:"psy_0386",english:"pragmatics",chinese:"语用",category:"认知心理学"},
+  {id:"psy_0387",english:"grammar",chinese:"语法",category:"认知心理学"},
+  {id:"psy_0388",english:"language acquisition",chinese:"语言习得",category:"认知心理学"},
+  {id:"psy_0389",english:"linguistic relativity",chinese:"语言相对论",category:"认知心理学"},
+  {id:"psy_0390",english:"Sapir-Whorf hypothesis",chinese:"萨丕尔-沃尔夫假说",category:"认知心理学"},
+  {id:"psy_0391",english:"Broca's aphasia",chinese:"布洛卡失语症",category:"认知心理学"},
+  {id:"psy_0392",english:"Wernicke's aphasia",chinese:"韦尼克失语症",category:"认知心理学"},
+  {id:"psy_0393",english:"dyslexia",chinese:"阅读障碍",category:"认知心理学"},
+  {id:"psy_0394",english:"priming",chinese:"启动效应",category:"认知心理学"},
+  {id:"psy_0395",english:"semantic priming",chinese:"语义启动",category:"认知心理学"},
+  {id:"psy_0396",english:"cognitive load",chinese:"认知负荷",category:"认知心理学"},
+  {id:"psy_0397",english:"dual-task paradigm",chinese:"双任务范式",category:"认知心理学"},
+  {id:"psy_0398",english:"automatic processing",chinese:"自动化加工",category:"认知心理学"},
+  {id:"psy_0399",english:"controlled processing",chinese:"控制性加工",category:"认知心理学"},
+  {id:"psy_0400",english:"Stroop task",chinese:"斯特鲁普任务",category:"认知心理学"},
+  {id:"psy_0401",english:"executive function",chinese:"执行功能",category:"认知心理学"},
+  {id:"psy_0402",english:"inhibition",chinese:"抑制",category:"认知心理学"},
+  {id:"psy_0403",english:"cognitive flexibility",chinese:"认知灵活性",category:"认知心理学"},
+  {id:"psy_0404",english:"planning",chinese:"计划",category:"认知心理学"},
+  {id:"psy_0405",english:"working memory span",chinese:"工作记忆广度",category:"认知心理学"},
+  {id:"psy_0406",english:"cognitive map",chinese:"认知地图",category:"认知心理学"},
+  {id:"psy_0407",english:"mental rotation",chinese:"心理旋转",category:"认知心理学"},
+  {id:"psy_0408",english:"mental imagery",chinese:"心理表象",category:"认知心理学"},
+  {id:"psy_0409",english:"cognitive development",chinese:"认知发展",category:"认知心理学"},
+  {id:"psy_0410",english:"cognitive aging",chinese:"认知老化",category:"认知心理学"},
+  {id:"psy_0411",english:"source monitoring",chinese:"来源监控",category:"认知心理学"},
+  {id:"psy_0412",english:"reality monitoring",chinese:"现实监控",category:"认知心理学"},
+  {id:"psy_0413",english:"metamemory",chinese:"元记忆",category:"认知心理学"},
+  {id:"psy_0414",english:"feeling of knowing",chinese:"知道感",category:"认知心理学"},
+  {id:"psy_0415",english:"judgment of learning",chinese:"学习判断",category:"认知心理学"},
+  {id:"psy_0416",english:"embodied cognition",chinese:"具身认知",category:"认知心理学"},
+  {id:"psy_0417",english:"distributed cognition",chinese:"分布式认知",category:"认知心理学"},
+  {id:"psy_0418",english:"situated cognition",chinese:"情境认知",category:"认知心理学"},
+
+  // === 4. 感觉与知觉 (Sensation & Perception) ===
+  {id:"psy_0500",english:"sensation",chinese:"感觉",category:"感觉与知觉"},
+  {id:"psy_0501",english:"perception",chinese:"知觉",category:"感觉与知觉"},
+  {id:"psy_0502",english:"absolute threshold",chinese:"绝对阈限",category:"感觉与知觉"},
+  {id:"psy_0503",english:"difference threshold",chinese:"差别阈限",category:"感觉与知觉"},
+  {id:"psy_0504",english:"just noticeable difference",chinese:"最小可觉差",category:"感觉与知觉"},
+  {id:"psy_0505",english:"Weber's law",chinese:"韦伯定律",category:"感觉与知觉"},
+  {id:"psy_0506",english:"Fechner's law",chinese:"费希纳定律",category:"感觉与知觉"},
+  {id:"psy_0507",english:"Steven's power law",chinese:"史蒂文斯幂定律",category:"感觉与知觉"},
+  {id:"psy_0508",english:"sensory adaptation",chinese:"感觉适应",category:"感觉与知觉"},
+  {id:"psy_0509",english:"habituation",chinese:"习惯化",category:"感觉与知觉"},
+  {id:"psy_0510",english:"dishabituation",chinese:"去习惯化",category:"感觉与知觉"},
+  {id:"psy_0511",english:"psychophysics",chinese:"心理物理学",category:"感觉与知觉"},
+  {id:"psy_0512",english:"signal detection theory",chinese:"信号检测论",category:"感觉与知觉"},
+  {id:"psy_0513",english:"hit",chinese:"击中",category:"感觉与知觉"},
+  {id:"psy_0514",english:"miss",chinese:"漏报",category:"感觉与知觉"},
+  {id:"psy_0515",english:"false alarm",chinese:"虚报",category:"感觉与知觉"},
+  {id:"psy_0516",english:"correct rejection",chinese:"正确拒绝",category:"感觉与知觉"},
+  {id:"psy_0517",english:"d-prime",chinese:"d'敏感度",category:"感觉与知觉"},
+  {id:"psy_0518",english:"response bias",chinese:"反应偏差",category:"感觉与知觉"},
+  {id:"psy_0519",english:"ROC curve",chinese:"ROC曲线",category:"感觉与知觉"},
+  {id:"psy_0520",english:"vision",chinese:"视觉",category:"感觉与知觉"},
+  {id:"psy_0521",english:"retina",chinese:"视网膜",category:"感觉与知觉"},
+  {id:"psy_0522",english:"rod",chinese:"视杆细胞",category:"感觉与知觉"},
+  {id:"psy_0523",english:"cone",chinese:"视锥细胞",category:"感觉与知觉"},
+  {id:"psy_0524",english:"fovea",chinese:"中央凹",category:"感觉与知觉"},
+  {id:"psy_0525",english:"blind spot",chinese:"盲点",category:"感觉与知觉"},
+  {id:"psy_0526",english:"optic nerve",chinese:"视神经",category:"感觉与知觉"},
+  {id:"psy_0527",english:"visual cortex",chinese:"视觉皮层",category:"感觉与知觉"},
+  {id:"psy_0528",english:"color vision",chinese:"颜色视觉",category:"感觉与知觉"},
+  {id:"psy_0529",english:"trichromatic theory",chinese:"三色理论",category:"感觉与知觉"},
+  {id:"psy_0530",english:"opponent-process theory",chinese:"拮抗过程理论",category:"感觉与知觉"},
+  {id:"psy_0531",english:"color blindness",chinese:"色盲",category:"感觉与知觉"},
+  {id:"psy_0532",english:"afterimage",chinese:"后像",category:"感觉与知觉"},
+  {id:"psy_0533",english:"depth perception",chinese:"深度知觉",category:"感觉与知觉"},
+  {id:"psy_0534",english:"binocular disparity",chinese:"双眼视差",category:"感觉与知觉"},
+  {id:"psy_0535",english:"stereopsis",chinese:"立体视觉",category:"感觉与知觉"},
+  {id:"psy_0536",english:"monocular cues",chinese:"单眼线索",category:"感觉与知觉"},
+  {id:"psy_0537",english:"linear perspective",chinese:"线条透视",category:"感觉与知觉"},
+  {id:"psy_0538",english:"motion parallax",chinese:"运动视差",category:"感觉与知觉"},
+  {id:"psy_0539",english:"visual cliff",chinese:"视崖",category:"感觉与知觉"},
+  {id:"psy_0540",english:"audition",chinese:"听觉",category:"感觉与知觉"},
+  {id:"psy_0541",english:"cochlea",chinese:"耳蜗",category:"感觉与知觉"},
+  {id:"psy_0542",english:"basilar membrane",chinese:"基底膜",category:"感觉与知觉"},
+  {id:"psy_0543",english:"hair cells",chinese:"毛细胞",category:"感觉与知觉"},
+  {id:"psy_0544",english:"frequency theory",chinese:"频率理论",category:"感觉与知觉"},
+  {id:"psy_0545",english:"place theory",chinese:"位置理论",category:"感觉与知觉"},
+  {id:"psy_0546",english:"sound localization",chinese:"声音定位",category:"感觉与知觉"},
+  {id:"psy_0547",english:"binaural cues",chinese:"双耳线索",category:"感觉与知觉"},
+  {id:"psy_0548",english:"olfaction",chinese:"嗅觉",category:"感觉与知觉"},
+  {id:"psy_0549",english:"olfactory bulb",chinese:"嗅球",category:"感觉与知觉"},
+  {id:"psy_0550",english:"pheromone",chinese:"信息素",category:"感觉与知觉"},
+  {id:"psy_0551",english:"gustation",chinese:"味觉",category:"感觉与知觉"},
+  {id:"psy_0552",english:"taste bud",chinese:"味蕾",category:"感觉与知觉"},
+  {id:"psy_0553",english:"umami",chinese:"鲜味",category:"感觉与知觉"},
+  {id:"psy_0554",english:"somatosensation",chinese:"躯体感觉",category:"感觉与知觉"},
+  {id:"psy_0555",english:"proprioception",chinese:"本体感觉",category:"感觉与知觉"},
+  {id:"psy_0556",english:"kinesthesis",chinese:"动觉",category:"感觉与知觉"},
+  {id:"psy_0557",english:"vestibular sense",chinese:"前庭觉",category:"感觉与知觉"},
+  {id:"psy_0558",english:"nociception",chinese:"痛觉",category:"感觉与知觉"},
+  {id:"psy_0559",english:"gate control theory",chinese:"闸门控制理论",category:"感觉与知觉"},
+  {id:"psy_0560",english:"Gestalt principles",chinese:"格式塔原则",category:"感觉与知觉"},
+  {id:"psy_0561",english:"figure-ground",chinese:"图形-背景",category:"感觉与知觉"},
+  {id:"psy_0562",english:"proximity",chinese:"接近性",category:"感觉与知觉"},
+  {id:"psy_0563",english:"similarity",chinese:"相似性",category:"感觉与知觉"},
+  {id:"psy_0564",english:"closure",chinese:"闭合性",category:"感觉与知觉"},
+  {id:"psy_0565",english:"continuity",chinese:"连续性",category:"感觉与知觉"},
+  {id:"psy_0566",english:"common fate",chinese:"共同命运",category:"感觉与知觉"},
+  {id:"psy_0567",english:"perceptual constancy",chinese:"知觉恒常性",category:"感觉与知觉"},
+  {id:"psy_0568",english:"size constancy",chinese:"大小恒常性",category:"感觉与知觉"},
+  {id:"psy_0569",english:"shape constancy",chinese:"形状恒常性",category:"感觉与知觉"},
+  {id:"psy_0570",english:"color constancy",chinese:"颜色恒常性",category:"感觉与知觉"},
+  {id:"psy_0571",english:"brightness constancy",chinese:"亮度恒常性",category:"感觉与知觉"},
+  {id:"psy_0572",english:"visual illusion",chinese:"视错觉",category:"感觉与知觉"},
+  {id:"psy_0573",english:"Müller-Lyer illusion",chinese:"缪勒-莱尔错觉",category:"感觉与知觉"},
+  {id:"psy_0574",english:"Ponzo illusion",chinese:"庞佐错觉",category:"感觉与知觉"},
+  {id:"psy_0575",english:"moon illusion",chinese:"月亮错觉",category:"感觉与知觉"},
+  {id:"psy_0576",english:"McGurk effect",chinese:"麦格克效应",category:"感觉与知觉"},
+  {id:"psy_0577",english:"synesthesia",chinese:"联觉",category:"感觉与知觉"},
+  {id:"psy_0578",english:"sensory deprivation",chinese:"感觉剥夺",category:"感觉与知觉"},
+  {id:"psy_0579",english:"subliminal perception",chinese:"阈下知觉",category:"感觉与知觉"},
+  {id:"psy_0580",english:"perceptual set",chinese:"知觉定势",category:"感觉与知觉"},
+  {id:"psy_0581",english:"perceptual learning",chinese:"知觉学习",category:"感觉与知觉"},
+
+  // === 5. 学习与记忆 (Learning & Memory) ===
+  {id:"psy_0600",english:"learning",chinese:"学习",category:"学习与记忆"},
+  {id:"psy_0601",english:"classical conditioning",chinese:"经典条件作用",category:"学习与记忆"},
+  {id:"psy_0602",english:"unconditioned stimulus",chinese:"无条件刺激",category:"学习与记忆"},
+  {id:"psy_0603",english:"unconditioned response",chinese:"无条件反应",category:"学习与记忆"},
+  {id:"psy_0604",english:"conditioned stimulus",chinese:"条件刺激",category:"学习与记忆"},
+  {id:"psy_0605",english:"conditioned response",chinese:"条件反应",category:"学习与记忆"},
+  {id:"psy_0606",english:"acquisition",chinese:"习得",category:"学习与记忆"},
+  {id:"psy_0607",english:"extinction",chinese:"消退",category:"学习与记忆"},
+  {id:"psy_0608",english:"spontaneous recovery",chinese:"自然恢复",category:"学习与记忆"},
+  {id:"psy_0609",english:"generalization",chinese:"泛化",category:"学习与记忆"},
+  {id:"psy_0610",english:"discrimination",chinese:"分化",category:"学习与记忆"},
+  {id:"psy_0611",english:"higher-order conditioning",chinese:"高级条件作用",category:"学习与记忆"},
+  {id:"psy_0612",english:"operant conditioning",chinese:"操作性条件作用",category:"学习与记忆"},
+  {id:"psy_0613",english:"reinforcement",chinese:"强化",category:"学习与记忆"},
+  {id:"psy_0614",english:"positive reinforcement",chinese:"正强化",category:"学习与记忆"},
+  {id:"psy_0615",english:"negative reinforcement",chinese:"负强化",category:"学习与记忆"},
+  {id:"psy_0616",english:"punishment",chinese:"惩罚",category:"学习与记忆"},
+  {id:"psy_0617",english:"positive punishment",chinese:"正惩罚",category:"学习与记忆"},
+  {id:"psy_0618",english:"negative punishment",chinese:"负惩罚",category:"学习与记忆"},
+  {id:"psy_0619",english:"primary reinforcer",chinese:"初级强化物",category:"学习与记忆"},
+  {id:"psy_0620",english:"secondary reinforcer",chinese:"次级强化物",category:"学习与记忆"},
+  {id:"psy_0621",english:"token economy",chinese:"代币制",category:"学习与记忆"},
+  {id:"psy_0622",english:"shaping",chinese:"塑造",category:"学习与记忆"},
+  {id:"psy_0623",english:"chaining",chinese:"连锁",category:"学习与记忆"},
+  {id:"psy_0624",english:"schedules of reinforcement",chinese:"强化程式",category:"学习与记忆"},
+  {id:"psy_0625",english:"continuous reinforcement",chinese:"连续强化",category:"学习与记忆"},
+  {id:"psy_0626",english:"partial reinforcement",chinese:"部分强化",category:"学习与记忆"},
+  {id:"psy_0627",english:"fixed-ratio schedule",chinese:"固定比率程式",category:"学习与记忆"},
+  {id:"psy_0628",english:"variable-ratio schedule",chinese:"可变比率程式",category:"学习与记忆"},
+  {id:"psy_0629",english:"fixed-interval schedule",chinese:"固定时距程式",category:"学习与记忆"},
+  {id:"psy_0630",english:"variable-interval schedule",chinese:"可变时距程式",category:"学习与记忆"},
+  {id:"psy_0631",english:"partial reinforcement effect",chinese:"部分强化效应",category:"学习与记忆"},
+  {id:"psy_0632",english:"Premack principle",chinese:"普雷马克原理",category:"学习与记忆"},
+  {id:"psy_0633",english:"observational learning",chinese:"观察学习",category:"学习与记忆"},
+  {id:"psy_0634",english:"modeling",chinese:"示范",category:"学习与记忆"},
+  {id:"psy_0635",english:"vicarious reinforcement",chinese:"替代强化",category:"学习与记忆"},
+  {id:"psy_0636",english:"latent learning",chinese:"潜伏学习",category:"学习与记忆"},
+  {id:"psy_0637",english:"insight learning",chinese:"顿悟学习",category:"学习与记忆"},
+  {id:"psy_0638",english:"trial-and-error learning",chinese:"试误学习",category:"学习与记忆"},
+  {id:"psy_0639",english:"avoidance learning",chinese:"回避学习",category:"学习与记忆"},
+  {id:"psy_0640",english:"escape learning",chinese:"逃避学习",category:"学习与记忆"},
+  {id:"psy_0641",english:"learned helplessness",chinese:"习得性无助",category:"学习与记忆"},
+  {id:"psy_0642",english:"taste aversion",chinese:"味觉厌恶",category:"学习与记忆"},
+  {id:"psy_0643",english:"Garcia effect",chinese:"加西亚效应",category:"学习与记忆"},
+  {id:"psy_0644",english:"Law of Effect",chinese:"效果律",category:"学习与记忆"},
+  {id:"psy_0645",english:"Thorndike's puzzle box",chinese:"桑代克迷箱",category:"学习与记忆"},
+  {id:"psy_0646",english:"Skinner box",chinese:"斯金纳箱",category:"学习与记忆"},
+  {id:"psy_0647",english:"Little Albert experiment",chinese:"小阿尔伯特实验",category:"学习与记忆"},
+  {id:"psy_0648",english:"Bobo doll experiment",chinese:"波波玩偶实验",category:"学习与记忆"},
+  {id:"psy_0649",english:"Pavlovian conditioning",chinese:"巴甫洛夫条件作用",category:"学习与记忆"},
+  {id:"psy_0650",english:"long-term potentiation",chinese:"长时程增强",category:"学习与记忆"},
+  {id:"psy_0651",english:"long-term depression",chinese:"长时程抑制",category:"学习与记忆"},
+  {id:"psy_0652",english:"synaptic plasticity",chinese:"突触可塑性",category:"学习与记忆"},
+  {id:"psy_0653",english:"Hebbian learning",chinese:"赫布学习",category:"学习与记忆"},
+  {id:"psy_0654",english:"engram",chinese:"记忆痕迹",category:"学习与记忆"},
+  {id:"psy_0655",english:"consolidation",chinese:"巩固",category:"学习与记忆"},
+  {id:"psy_0656",english:"reconsolidation",chinese:"再巩固",category:"学习与记忆"},
+  {id:"psy_0657",english:"amnesia",chinese:"遗忘症",category:"学习与记忆"},
+  {id:"psy_0658",english:"anterograde amnesia",chinese:"顺行性遗忘症",category:"学习与记忆"},
+  {id:"psy_0659",english:"retrograde amnesia",chinese:"逆行性遗忘症",category:"学习与记忆"},
+  {id:"psy_0660",english:"infantile amnesia",chinese:"婴儿期遗忘",category:"学习与记忆"},
+  {id:"psy_0661",english:"source amnesia",chinese:"来源遗忘症",category:"学习与记忆"},
+  {id:"psy_0662",english:"false memory",chinese:"虚假记忆",category:"学习与记忆"},
+  {id:"psy_0663",english:"misinformation effect",chinese:"误导信息效应",category:"学习与记忆"},
+  {id:"psy_0664",english:"eyewitness testimony",chinese:"目击者证词",category:"学习与记忆"},
+  {id:"psy_0665",english:"retrieval-induced forgetting",chinese:"提取诱发遗忘",category:"学习与记忆"},
+  {id:"psy_0666",english:"directed forgetting",chinese:"定向遗忘",category:"学习与记忆"},
+  {id:"psy_0667",english:"transfer-appropriate processing",chinese:"迁移适当加工",category:"学习与记忆"},
+  {id:"psy_0668",english:"testing effect",chinese:"测验效应",category:"学习与记忆"},
+  {id:"psy_0669",english:"spacing effect",chinese:"间隔效应",category:"学习与记忆"},
+  {id:"psy_0670",english:"generation effect",chinese:"生成效应",category:"学习与记忆"},
+  {id:"psy_0671",english:"self-reference effect",chinese:"自我参照效应",category:"学习与记忆"},
+  {id:"psy_0672",english:"von Restorff effect",chinese:"冯·雷斯托夫效应",category:"学习与记忆"},
+  {id:"psy_0673",english:"Zeigarnik effect",chinese:"蔡格尼克效应",category:"学习与记忆"},
+
+  // === 6. 情绪与动机 (Emotion & Motivation) ===
+  {id:"psy_0700",english:"emotion",chinese:"情绪",category:"情绪与动机"},
+  {id:"psy_0701",english:"mood",chinese:"心境",category:"情绪与动机"},
+  {id:"psy_0702",english:"affect",chinese:"情感",category:"情绪与动机"},
+  {id:"psy_0703",english:"arousal",chinese:"唤醒",category:"情绪与动机"},
+  {id:"psy_0704",english:"valence",chinese:"效价",category:"情绪与动机"},
+  {id:"psy_0705",english:"basic emotions",chinese:"基本情绪",category:"情绪与动机"},
+  {id:"psy_0706",english:"happiness",chinese:"快乐",category:"情绪与动机"},
+  {id:"psy_0707",english:"sadness",chinese:"悲伤",category:"情绪与动机"},
+  {id:"psy_0708",english:"anger",chinese:"愤怒",category:"情绪与动机"},
+  {id:"psy_0709",english:"fear",chinese:"恐惧",category:"情绪与动机"},
+  {id:"psy_0710",english:"disgust",chinese:"厌恶",category:"情绪与动机"},
+  {id:"psy_0711",english:"surprise",chinese:"惊讶",category:"情绪与动机"},
+  {id:"psy_0712",english:"contempt",chinese:"轻蔑",category:"情绪与动机"},
+  {id:"psy_0713",english:"pride",chinese:"自豪",category:"情绪与动机"},
+  {id:"psy_0714",english:"shame",chinese:"羞耻",category:"情绪与动机"},
+  {id:"psy_0715",english:"guilt",chinese:"内疚",category:"情绪与动机"},
+  {id:"psy_0716",english:"embarrassment",chinese:"尴尬",category:"情绪与动机"},
+  {id:"psy_0717",english:"jealousy",chinese:"嫉妒",category:"情绪与动机"},
+  {id:"psy_0718",english:"envy",chinese:"羡慕",category:"情绪与动机"},
+  {id:"psy_0719",english:"gratitude",chinese:"感恩",category:"情绪与动机"},
+  {id:"psy_0720",english:"emotional intelligence",chinese:"情绪智力",category:"情绪与动机"},
+  {id:"psy_0721",english:"emotional regulation",chinese:"情绪调节",category:"情绪与动机"},
+  {id:"psy_0722",english:"cognitive reappraisal",chinese:"认知重评",category:"情绪与动机"},
+  {id:"psy_0723",english:"suppression",chinese:"表达抑制",category:"情绪与动机"},
+  {id:"psy_0724",english:"emotional expression",chinese:"情绪表达",category:"情绪与动机"},
+  {id:"psy_0725",english:"facial expression",chinese:"面部表情",category:"情绪与动机"},
+  {id:"psy_0726",english:"display rules",chinese:"表达规则",category:"情绪与动机"},
+  {id:"psy_0727",english:"Paul Ekman",chinese:"保罗·艾克曼",category:"情绪与动机"},
+  {id:"psy_0728",english:"James-Lange theory",chinese:"詹姆斯-兰格理论",category:"情绪与动机"},
+  {id:"psy_0729",english:"Cannon-Bard theory",chinese:"坎农-巴德理论",category:"情绪与动机"},
+  {id:"psy_0730",english:"two-factor theory",chinese:"双因素理论",category:"情绪与动机"},
+  {id:"psy_0731",english:"cognitive appraisal",chinese:"认知评价",category:"情绪与动机"},
+  {id:"psy_0732",english:"Lazarus theory",chinese:"拉扎勒斯理论",category:"情绪与动机"},
+  {id:"psy_0733",english:"motivation",chinese:"动机",category:"情绪与动机"},
+  {id:"psy_0734",english:"intrinsic motivation",chinese:"内在动机",category:"情绪与动机"},
+  {id:"psy_0735",english:"extrinsic motivation",chinese:"外在动机",category:"情绪与动机"},
+  {id:"psy_0736",english:"self-determination theory",chinese:"自我决定理论",category:"情绪与动机"},
+  {id:"psy_0737",english:"autonomy",chinese:"自主性",category:"情绪与动机"},
+  {id:"psy_0738",english:"competence",chinese:"胜任感",category:"情绪与动机"},
+  {id:"psy_0739",english:"relatedness",chinese:"关系感",category:"情绪与动机"},
+  {id:"psy_0740",english:"Maslow's hierarchy of needs",chinese:"马斯洛需求层次",category:"情绪与动机"},
+  {id:"psy_0741",english:"self-actualization",chinese:"自我实现",category:"情绪与动机"},
+  {id:"psy_0742",english:"drive reduction theory",chinese:"驱力降低理论",category:"情绪与动机"},
+  {id:"psy_0743",english:"homeostasis",chinese:"稳态",category:"情绪与动机"},
+  {id:"psy_0744",english:"incentive theory",chinese:"诱因理论",category:"情绪与动机"},
+  {id:"psy_0745",english:"arousal theory",chinese:"唤醒理论",category:"情绪与动机"},
+  {id:"psy_0746",english:"Yerkes-Dodson law",chinese:"耶克斯-多德森定律",category:"情绪与动机"},
+  {id:"psy_0747",english:"achievement motivation",chinese:"成就动机",category:"情绪与动机"},
+  {id:"psy_0748",english:"need for achievement",chinese:"成就需要",category:"情绪与动机"},
+  {id:"psy_0749",english:"need for affiliation",chinese:"亲和需要",category:"情绪与动机"},
+  {id:"psy_0750",english:"need for power",chinese:"权力需要",category:"情绪与动机"},
+  {id:"psy_0751",english:"expectancy-value theory",chinese:"期望-价值理论",category:"情绪与动机"},
+  {id:"psy_0752",english:"goal-setting theory",chinese:"目标设置理论",category:"情绪与动机"},
+  {id:"psy_0753",english:"self-efficacy",chinese:"自我效能感",category:"情绪与动机"},
+  {id:"psy_0754",english:"flow",chinese:"心流",category:"情绪与动机"},
+  {id:"psy_0755",english:"grit",chinese:"坚毅",category:"情绪与动机"},
+  {id:"psy_0756",english:"delay of gratification",chinese:"延迟满足",category:"情绪与动机"},
+  {id:"psy_0757",english:"marshmallow test",chinese:"棉花糖实验",category:"情绪与动机"},
+  {id:"psy_0758",english:"amygdala",chinese:"杏仁核",category:"情绪与动机"},
+  {id:"psy_0759",english:"limbic system",chinese:"边缘系统",category:"情绪与动机"},
+  {id:"psy_0760",english:"hypothalamus",chinese:"下丘脑",category:"情绪与动机"},
+  {id:"psy_0761",english:"sympathetic nervous system",chinese:"交感神经系统",category:"情绪与动机"},
+  {id:"psy_0762",english:"parasympathetic nervous system",chinese:"副交感神经系统",category:"情绪与动机"},
+  {id:"psy_0763",english:"fight-or-flight response",chinese:"战斗或逃跑反应",category:"情绪与动机"},
+  {id:"psy_0764",english:"tend-and-befriend",chinese:"照料与结盟",category:"情绪与动机"},
+  {id:"psy_0765",english:"stress",chinese:"压力",category:"情绪与动机"},
+  {id:"psy_0766",english:"stressor",chinese:"压力源",category:"情绪与动机"},
+  {id:"psy_0767",english:"coping",chinese:"应对",category:"情绪与动机"},
+  {id:"psy_0768",english:"problem-focused coping",chinese:"问题聚焦应对",category:"情绪与动机"},
+  {id:"psy_0769",english:"emotion-focused coping",chinese:"情绪聚焦应对",category:"情绪与动机"},
+  {id:"psy_0770",english:"general adaptation syndrome",chinese:"一般适应综合征",category:"情绪与动机"},
+  {id:"psy_0771",english:"cortisol",chinese:"皮质醇",category:"情绪与动机"},
+  {id:"psy_0772",english:"adrenaline",chinese:"肾上腺素",category:"情绪与动机"},
+  {id:"psy_0773",english:"anhedonia",chinese:"快感缺失",category:"情绪与动机"},
+  {id:"psy_0774",english:"alexithymia",chinese:"述情障碍",category:"情绪与动机"},
+  {id:"psy_0775",english:"empathy",chinese:"共情",category:"情绪与动机"},
+  {id:"psy_0776",english:"cognitive empathy",chinese:"认知共情",category:"情绪与动机"},
+  {id:"psy_0777",english:"emotional empathy",chinese:"情感共情",category:"情绪与动机"},
+  {id:"psy_0778",english:"compassion",chinese:"同情",category:"情绪与动机"},
+  {id:"psy_0779",english:"sympathy",chinese:"怜悯",category:"情绪与动机"},
+  {id:"psy_0780",english:"emotional contagion",chinese:"情绪传染",category:"情绪与动机"},
+  {id:"psy_0781",english:"hedonic adaptation",chinese:"享乐适应",category:"情绪与动机"},
+  {id:"psy_0782",english:"affective forecasting",chinese:"情感预测",category:"情绪与动机"},
+  {id:"psy_0783",english:"subjective well-being",chinese:"主观幸福感",category:"情绪与动机"},
+  {id:"psy_0784",english:"positive affect",chinese:"积极情感",category:"情绪与动机"},
+  {id:"psy_0785",english:"negative affect",chinese:"消极情感",category:"情绪与动机"},
+  {id:"psy_0786",english:"PANAS",chinese:"正负性情绪量表",category:"情绪与动机"},
+
+  // === 7. 人格心理学 (Personality Psychology) ===
+  {id:"psy_0800",english:"personality",chinese:"人格",category:"人格心理学"},
+  {id:"psy_0801",english:"trait",chinese:"特质",category:"人格心理学"},
+  {id:"psy_0802",english:"temperament",chinese:"气质",category:"人格心理学"},
+  {id:"psy_0803",english:"character",chinese:"性格",category:"人格心理学"},
+  {id:"psy_0804",english:"Big Five",chinese:"大五人格",category:"人格心理学"},
+  {id:"psy_0805",english:"extraversion",chinese:"外向性",category:"人格心理学"},
+  {id:"psy_0806",english:"introversion",chinese:"内向性",category:"人格心理学"},
+  {id:"psy_0807",english:"neuroticism",chinese:"神经质",category:"人格心理学"},
+  {id:"psy_0808",english:"emotional stability",chinese:"情绪稳定性",category:"人格心理学"},
+  {id:"psy_0809",english:"openness to experience",chinese:"经验开放性",category:"人格心理学"},
+  {id:"psy_0810",english:"agreeableness",chinese:"宜人性",category:"人格心理学"},
+  {id:"psy_0811",english:"conscientiousness",chinese:"尽责性",category:"人格心理学"},
+  {id:"psy_0812",english:"OCEAN",chinese:"大五人格缩写",category:"人格心理学"},
+  {id:"psy_0813",english:"HEXACO",chinese:"六因素人格模型",category:"人格心理学"},
+  {id:"psy_0814",english:"honesty-humility",chinese:"诚实-谦逊",category:"人格心理学"},
+  {id:"psy_0815",english:"Eysenck's PEN model",chinese:"艾森克PEN模型",category:"人格心理学"},
+  {id:"psy_0816",english:"psychoticism",chinese:"精神质",category:"人格心理学"},
+  {id:"psy_0817",english:"id",chinese:"本我",category:"人格心理学"},
+  {id:"psy_0818",english:"ego",chinese:"自我",category:"人格心理学"},
+  {id:"psy_0819",english:"superego",chinese:"超我",category:"人格心理学"},
+  {id:"psy_0820",english:"conscious",chinese:"意识",category:"人格心理学"},
+  {id:"psy_0821",english:"preconscious",chinese:"前意识",category:"人格心理学"},
+  {id:"psy_0822",english:"unconscious",chinese:"无意识",category:"人格心理学"},
+  {id:"psy_0823",english:"collective unconscious",chinese:"集体无意识",category:"人格心理学"},
+  {id:"psy_0824",english:"archetype",chinese:"原型",category:"人格心理学"},
+  {id:"psy_0825",english:"persona",chinese:"人格面具",category:"人格心理学"},
+  {id:"psy_0826",english:"shadow",chinese:"阴影",category:"人格心理学"},
+  {id:"psy_0827",english:"anima",chinese:"阿尼玛",category:"人格心理学"},
+  {id:"psy_0828",english:"animus",chinese:"阿尼姆斯",category:"人格心理学"},
+  {id:"psy_0829",english:"defense mechanism",chinese:"防御机制",category:"人格心理学"},
+  {id:"psy_0830",english:"repression",chinese:"压抑",category:"人格心理学"},
+  {id:"psy_0831",english:"denial",chinese:"否认",category:"人格心理学"},
+  {id:"psy_0832",english:"projection",chinese:"投射",category:"人格心理学"},
+  {id:"psy_0833",english:"rationalization",chinese:"合理化",category:"人格心理学"},
+  {id:"psy_0834",english:"displacement",chinese:"转移",category:"人格心理学"},
+  {id:"psy_0835",english:"sublimation",chinese:"升华",category:"人格心理学"},
+  {id:"psy_0836",english:"reaction formation",chinese:"反向形成",category:"人格心理学"},
+  {id:"psy_0837",english:"regression",chinese:"退行",category:"人格心理学"},
+  {id:"psy_0838",english:"intellectualization",chinese:"理智化",category:"人格心理学"},
+  {id:"psy_0839",english:"identification",chinese:"认同",category:"人格心理学"},
+  {id:"psy_0840",english:"locus of control",chinese:"控制点",category:"人格心理学"},
+  {id:"psy_0841",english:"internal locus of control",chinese:"内控",category:"人格心理学"},
+  {id:"psy_0842",english:"external locus of control",chinese:"外控",category:"人格心理学"},
+  {id:"psy_0843",english:"self-esteem",chinese:"自尊",category:"人格心理学"},
+  {id:"psy_0844",english:"self-concept",chinese:"自我概念",category:"人格心理学"},
+  {id:"psy_0845",english:"self-schema",chinese:"自我图式",category:"人格心理学"},
+  {id:"psy_0846",english:"ideal self",chinese:"理想自我",category:"人格心理学"},
+  {id:"psy_0847",english:"real self",chinese:"真实自我",category:"人格心理学"},
+  {id:"psy_0848",english:"self-discrepancy theory",chinese:"自我差异理论",category:"人格心理学"},
+  {id:"psy_0849",english:"self-monitoring",chinese:"自我监控",category:"人格心理学"},
+  {id:"psy_0850",english:"self-handicapping",chinese:"自我妨碍",category:"人格心理学"},
+  {id:"psy_0851",english:"narcissism",chinese:"自恋",category:"人格心理学"},
+  {id:"psy_0852",english:"Machiavellianism",chinese:"马基雅维利主义",category:"人格心理学"},
+  {id:"psy_0853",english:"Dark Triad",chinese:"黑暗三联征",category:"人格心理学"},
+  {id:"psy_0854",english:"Type A personality",chinese:"A型人格",category:"人格心理学"},
+  {id:"psy_0855",english:"Type B personality",chinese:"B型人格",category:"人格心理学"},
+  {id:"psy_0856",english:"resilience",chinese:"心理韧性",category:"人格心理学"},
+  {id:"psy_0857",english:"hardiness",chinese:"坚韧性",category:"人格心理学"},
+  {id:"psy_0858",english:"optimism",chinese:"乐观",category:"人格心理学"},
+  {id:"psy_0859",english:"pessimism",chinese:"悲观",category:"人格心理学"},
+  {id:"psy_0860",english:"sensation seeking",chinese:"感觉寻求",category:"人格心理学"},
+  {id:"psy_0861",english:"perfectionism",chinese:"完美主义",category:"人格心理学"},
+  {id:"psy_0862",english:"authoritarian personality",chinese:"权威主义人格",category:"人格心理学"},
+  {id:"psy_0863",english:"projective test",chinese:"投射测验",category:"人格心理学"},
+  {id:"psy_0864",english:"Rorschach test",chinese:"罗夏墨迹测验",category:"人格心理学"},
+  {id:"psy_0865",english:"TAT",chinese:"主题统觉测验",category:"人格心理学"},
+  {id:"psy_0866",english:"MMPI",chinese:"明尼苏达多项人格量表",category:"人格心理学"},
+  {id:"psy_0867",english:"NEO-PI-R",chinese:"NEO人格量表修订版",category:"人格心理学"},
+  {id:"psy_0868",english:"16PF",chinese:"卡特尔16种人格因素",category:"人格心理学"},
+  {id:"psy_0869",english:"idiographic approach",chinese:"个人特质研究法",category:"人格心理学"},
+  {id:"psy_0870",english:"nomothetic approach",chinese:"共同规律研究法",category:"人格心理学"},
+  {id:"psy_0871",english:"person-situation debate",chinese:"人-情境之争",category:"人格心理学"},
+
+  // === 8. 社会心理学 (Social Psychology) ===
+  {id:"psy_0900",english:"social psychology",chinese:"社会心理学",category:"社会心理学"},
+  {id:"psy_0901",english:"social cognition",chinese:"社会认知",category:"社会心理学"},
+  {id:"psy_0902",english:"attitude",chinese:"态度",category:"社会心理学"},
+  {id:"psy_0903",english:"attribution",chinese:"归因",category:"社会心理学"},
+  {id:"psy_0904",english:"internal attribution",chinese:"内部归因",category:"社会心理学"},
+  {id:"psy_0905",english:"external attribution",chinese:"外部归因",category:"社会心理学"},
+  {id:"psy_0906",english:"fundamental attribution error",chinese:"基本归因错误",category:"社会心理学"},
+  {id:"psy_0907",english:"actor-observer bias",chinese:"行动者-观察者偏差",category:"社会心理学"},
+  {id:"psy_0908",english:"self-serving bias",chinese:"自我服务偏差",category:"社会心理学"},
+  {id:"psy_0909",english:"locus of control",chinese:"控制点",category:"社会心理学"},
+  {id:"psy_0910",english:"conformity",chinese:"从众",category:"社会心理学"},
+  {id:"psy_0911",english:"Asch conformity experiment",chinese:"阿希从众实验",category:"社会心理学"},
+  {id:"psy_0912",english:"normative social influence",chinese:"规范性社会影响",category:"社会心理学"},
+  {id:"psy_0913",english:"informational social influence",chinese:"信息性社会影响",category:"社会心理学"},
+  {id:"psy_0914",english:"obedience",chinese:"服从",category:"社会心理学"},
+  {id:"psy_0915",english:"Milgram experiment",chinese:"米尔格拉姆实验",category:"社会心理学"},
+  {id:"psy_0916",english:"compliance",chinese:"顺从",category:"社会心理学"},
+  {id:"psy_0917",english:"door-in-the-face technique",chinese:"闭门羹技术",category:"社会心理学"},
+  {id:"psy_0918",english:"foot-in-the-door technique",chinese:"登门槛技术",category:"社会心理学"},
+  {id:"psy_0919",english:"low-ball technique",chinese:"低球技术",category:"社会心理学"},
+  {id:"psy_0920",english:"reciprocity",chinese:"互惠",category:"社会心理学"},
+  {id:"psy_0921",english:"social facilitation",chinese:"社会助长",category:"社会心理学"},
+  {id:"psy_0922",english:"social loafing",chinese:"社会懈怠",category:"社会心理学"},
+  {id:"psy_0923",english:"deindividuation",chinese:"去个体化",category:"社会心理学"},
+  {id:"psy_0924",english:"groupthink",chinese:"群体思维",category:"社会心理学"},
+  {id:"psy_0925",english:"group polarization",chinese:"群体极化",category:"社会心理学"},
+  {id:"psy_0926",english:"bystander effect",chinese:"旁观者效应",category:"社会心理学"},
+  {id:"psy_0927",english:"diffusion of responsibility",chinese:"责任分散",category:"社会心理学"},
+  {id:"psy_0928",english:"altruism",chinese:"利他行为",category:"社会心理学"},
+  {id:"psy_0929",english:"prosocial behavior",chinese:"亲社会行为",category:"社会心理学"},
+  {id:"psy_0930",english:"aggression",chinese:"攻击",category:"社会心理学"},
+  {id:"psy_0931",english:"hostile aggression",chinese:"敌意性攻击",category:"社会心理学"},
+  {id:"psy_0932",english:"instrumental aggression",chinese:"工具性攻击",category:"社会心理学"},
+  {id:"psy_0933",english:"frustration-aggression hypothesis",chinese:"挫折-攻击假说",category:"社会心理学"},
+  {id:"psy_0934",english:"stereotype",chinese:"刻板印象",category:"社会心理学"},
+  {id:"psy_0935",english:"prejudice",chinese:"偏见",category:"社会心理学"},
+  {id:"psy_0936",english:"discrimination",chinese:"歧视",category:"社会心理学"},
+  {id:"psy_0937",english:"implicit bias",chinese:"内隐偏见",category:"社会心理学"},
+  {id:"psy_0938",english:"Implicit Association Test",chinese:"内隐联想测验",category:"社会心理学"},
+  {id:"psy_0939",english:"contact hypothesis",chinese:"接触假说",category:"社会心理学"},
+  {id:"psy_0940",english:"stereotype threat",chinese:"刻板印象威胁",category:"社会心理学"},
+  {id:"psy_0941",english:"cognitive dissonance",chinese:"认知失调",category:"社会心理学"},
+  {id:"psy_0942",english:"Festinger",chinese:"费斯廷格",category:"社会心理学"},
+  {id:"psy_0943",english:"social identity",chinese:"社会认同",category:"社会心理学"},
+  {id:"psy_0944",english:"ingroup",chinese:"内群体",category:"社会心理学"},
+  {id:"psy_0945",english:"outgroup",chinese:"外群体",category:"社会心理学"},
+  {id:"psy_0946",english:"ingroup bias",chinese:"内群体偏爱",category:"社会心理学"},
+  {id:"psy_0947",english:"outgroup homogeneity effect",chinese:"外群体同质性效应",category:"社会心理学"},
+  {id:"psy_0948",english:"social comparison",chinese:"社会比较",category:"社会心理学"},
+  {id:"psy_0949",english:"upward social comparison",chinese:"上行社会比较",category:"社会心理学"},
+  {id:"psy_0950",english:"downward social comparison",chinese:"下行社会比较",category:"社会心理学"},
+  {id:"psy_0951",english:"interpersonal attraction",chinese:"人际吸引",category:"社会心理学"},
+  {id:"psy_0952",english:"mere exposure effect",chinese:"单纯曝光效应",category:"社会心理学"},
+  {id:"psy_0953",english:"halo effect",chinese:"晕轮效应",category:"社会心理学"},
+  {id:"psy_0954",english:"primacy effect",chinese:"首因效应",category:"社会心理学"},
+  {id:"psy_0955",english:"self-fulfilling prophecy",chinese:"自我实现预言",category:"社会心理学"},
+  {id:"psy_0956",english:"Pygmalion effect",chinese:"皮格马利翁效应",category:"社会心理学"},
+  {id:"psy_0957",english:"persuasion",chinese:"说服",category:"社会心理学"},
+  {id:"psy_0958",english:"elaboration likelihood model",chinese:"精细可能性模型",category:"社会心理学"},
+  {id:"psy_0959",english:"central route",chinese:"中心路径",category:"社会心理学"},
+  {id:"psy_0960",english:"peripheral route",chinese:"外周路径",category:"社会心理学"},
+  {id:"psy_0961",english:"sleeper effect",chinese:"睡眠者效应",category:"社会心理学"},
+  {id:"psy_0962",english:"social norm",chinese:"社会规范",category:"社会心理学"},
+  {id:"psy_0963",english:"descriptive norm",chinese:"描述性规范",category:"社会心理学"},
+  {id:"psy_0964",english:"injunctive norm",chinese:"命令性规范",category:"社会心理学"},
+  {id:"psy_0965",english:"reactance",chinese:"逆反",category:"社会心理学"},
+  {id:"psy_0966",english:"Stanford prison experiment",chinese:"斯坦福监狱实验",category:"社会心理学"},
+  {id:"psy_0967",english:"Zimbardo",chinese:"津巴多",category:"社会心理学"},
+  {id:"psy_0968",english:"Robbers Cave experiment",chinese:"强盗洞实验",category:"社会心理学"},
+  {id:"psy_0969",english:"Sherif",chinese:"谢里夫",category:"社会心理学"},
+  {id:"psy_0970",english:"social dilemma",chinese:"社会困境",category:"社会心理学"},
+  {id:"psy_0971",english:"prisoner's dilemma",chinese:"囚徒困境",category:"社会心理学"},
+  {id:"psy_0972",english:"commons dilemma",chinese:"公地困境",category:"社会心理学"},
+  {id:"psy_0973",english:"social exchange theory",chinese:"社会交换理论",category:"社会心理学"},
+  {id:"psy_0974",english:"equity theory",chinese:"公平理论",category:"社会心理学"},
+
+  // === 9. 发展心理学 (Developmental Psychology) ===
+  {id:"psy_1000",english:"developmental psychology",chinese:"发展心理学",category:"发展心理学"},
+  {id:"psy_1001",english:"nature vs nurture",chinese:"先天与后天",category:"发展心理学"},
+  {id:"psy_1002",english:"maturation",chinese:"成熟",category:"发展心理学"},
+  {id:"psy_1003",english:"critical period",chinese:"关键期",category:"发展心理学"},
+  {id:"psy_1004",english:"sensitive period",chinese:"敏感期",category:"发展心理学"},
+  {id:"psy_1005",english:"plasticity",chinese:"可塑性",category:"发展心理学"},
+  {id:"psy_1006",english:"attachment",chinese:"依恋",category:"发展心理学"},
+  {id:"psy_1007",english:"secure attachment",chinese:"安全型依恋",category:"发展心理学"},
+  {id:"psy_1008",english:"anxious-ambivalent attachment",chinese:"焦虑-矛盾型依恋",category:"发展心理学"},
+  {id:"psy_1009",english:"anxious-avoidant attachment",chinese:"焦虑-回避型依恋",category:"发展心理学"},
+  {id:"psy_1010",english:"disorganized attachment",chinese:"紊乱型依恋",category:"发展心理学"},
+  {id:"psy_1011",english:"strange situation",chinese:"陌生情境",category:"发展心理学"},
+  {id:"psy_1012",english:"Mary Ainsworth",chinese:"玛丽·安斯沃斯",category:"发展心理学"},
+  {id:"psy_1013",english:"John Bowlby",chinese:"约翰·鲍尔比",category:"发展心理学"},
+  {id:"psy_1014",english:"internal working model",chinese:"内部工作模型",category:"发展心理学"},
+  {id:"psy_1015",english:"cognitive development",chinese:"认知发展",category:"发展心理学"},
+  {id:"psy_1016",english:"Piaget",chinese:"皮亚杰",category:"发展心理学"},
+  {id:"psy_1017",english:"sensorimotor stage",chinese:"感觉运动阶段",category:"发展心理学"},
+  {id:"psy_1018",english:"preoperational stage",chinese:"前运算阶段",category:"发展心理学"},
+  {id:"psy_1019",english:"concrete operational stage",chinese:"具体运算阶段",category:"发展心理学"},
+  {id:"psy_1020",english:"formal operational stage",chinese:"形式运算阶段",category:"发展心理学"},
+  {id:"psy_1021",english:"object permanence",chinese:"客体永久性",category:"发展心理学"},
+  {id:"psy_1022",english:"conservation",chinese:"守恒",category:"发展心理学"},
+  {id:"psy_1023",english:"egocentrism",chinese:"自我中心",category:"发展心理学"},
+  {id:"psy_1024",english:"animism",chinese:"泛灵论",category:"发展心理学"},
+  {id:"psy_1025",english:"theory of mind",chinese:"心理理论",category:"发展心理学"},
+  {id:"psy_1026",english:"false belief task",chinese:"错误信念任务",category:"发展心理学"},
+  {id:"psy_1027",english:"Sally-Anne test",chinese:"萨莉-安妮测试",category:"发展心理学"},
+  {id:"psy_1028",english:"Vygotsky",chinese:"维果茨基",category:"发展心理学"},
+  {id:"psy_1029",english:"zone of proximal development",chinese:"最近发展区",category:"发展心理学"},
+  {id:"psy_1030",english:"scaffolding",chinese:"脚手架",category:"发展心理学"},
+  {id:"psy_1031",english:"private speech",chinese:"自言自语",category:"发展心理学"},
+  {id:"psy_1032",english:"social development",chinese:"社会性发展",category:"发展心理学"},
+  {id:"psy_1033",english:"Erikson",chinese:"埃里克森",category:"发展心理学"},
+  {id:"psy_1034",english:"psychosocial stages",chinese:"心理社会阶段",category:"发展心理学"},
+  {id:"psy_1035",english:"trust vs mistrust",chinese:"信任 vs 不信任",category:"发展心理学"},
+  {id:"psy_1036",english:"autonomy vs shame",chinese:"自主 vs 羞耻",category:"发展心理学"},
+  {id:"psy_1037",english:"initiative vs guilt",chinese:"主动 vs 内疚",category:"发展心理学"},
+  {id:"psy_1038",english:"industry vs inferiority",chinese:"勤奋 vs 自卑",category:"发展心理学"},
+  {id:"psy_1039",english:"identity vs role confusion",chinese:"同一性 vs 角色混乱",category:"发展心理学"},
+  {id:"psy_1040",english:"identity crisis",chinese:"同一性危机",category:"发展心理学"},
+  {id:"psy_1041",english:"intimacy vs isolation",chinese:"亲密 vs 孤独",category:"发展心理学"},
+  {id:"psy_1042",english:"generativity vs stagnation",chinese:"繁衍 vs 停滞",category:"发展心理学"},
+  {id:"psy_1043",english:"integrity vs despair",chinese:"完善 vs 绝望",category:"发展心理学"},
+  {id:"psy_1044",english:"gender identity",chinese:"性别认同",category:"发展心理学"},
+  {id:"psy_1045",english:"gender role",chinese:"性别角色",category:"发展心理学"},
+  {id:"psy_1046",english:"gender constancy",chinese:"性别恒常性",category:"发展心理学"},
+  {id:"psy_1047",english:"puberty",chinese:"青春期",category:"发展心理学"},
+  {id:"psy_1048",english:"adolescence",chinese:"青少年期",category:"发展心理学"},
+  {id:"psy_1049",english:"emerging adulthood",chinese:"成年初显期",category:"发展心理学"},
+  {id:"psy_1050",english:"aging",chinese:"老化",category:"发展心理学"},
+  {id:"psy_1051",english:"cognitive decline",chinese:"认知衰退",category:"发展心理学"},
+  {id:"psy_1052",english:"Alzheimer's disease",chinese:"阿尔茨海默病",category:"发展心理学"},
+  {id:"psy_1053",english:"dementia",chinese:"痴呆",category:"发展心理学"},
+  {id:"psy_1054",english:"teratogen",chinese:"致畸物",category:"发展心理学"},
+  {id:"psy_1055",english:"fetal alcohol syndrome",chinese:"胎儿酒精综合征",category:"发展心理学"},
+  {id:"psy_1056",english:"temperament",chinese:"气质",category:"发展心理学"},
+  {id:"psy_1057",english:"easy temperament",chinese:"容易型气质",category:"发展心理学"},
+  {id:"psy_1058",english:"difficult temperament",chinese:"困难型气质",category:"发展心理学"},
+  {id:"psy_1059",english:"slow-to-warm-up temperament",chinese:"慢热型气质",category:"发展心理学"},
+  {id:"psy_1060",english:"goodness of fit",chinese:"拟合优度",category:"发展心理学"},
+  {id:"psy_1061",english:"parenting style",chinese:"养育方式",category:"发展心理学"},
+  {id:"psy_1062",english:"authoritative parenting",chinese:"权威型养育",category:"发展心理学"},
+  {id:"psy_1063",english:"authoritarian parenting",chinese:"专制型养育",category:"发展心理学"},
+  {id:"psy_1064",english:"permissive parenting",chinese:"放任型养育",category:"发展心理学"},
+  {id:"psy_1065",english:"neglectful parenting",chinese:"忽视型养育",category:"发展心理学"},
+  {id:"psy_1066",english:"Baumrind",chinese:"鲍姆林德",category:"发展心理学"},
+  {id:"psy_1067",english:"language acquisition device",chinese:"语言习得装置",category:"发展心理学"},
+  {id:"psy_1068",english:"Chomsky",chinese:"乔姆斯基",category:"发展心理学"},
+  {id:"psy_1069",english:"motherese",chinese:"儿向语言",category:"发展心理学"},
+  {id:"psy_1070",english:"overextension",chinese:"过度扩展",category:"发展心理学"},
+  {id:"psy_1071",english:"underextension",chinese:"扩展不足",category:"发展心理学"},
+  {id:"psy_1072",english:"telegraphic speech",chinese:"电报式语言",category:"发展心理学"},
+
+  // === 10. 变态与临床心理学 (Abnormal & Clinical Psychology) ===
+  {id:"psy_1100",english:"abnormal psychology",chinese:"变态心理学",category:"变态与临床心理学"},
+  {id:"psy_1101",english:"psychopathology",chinese:"精神病理学",category:"变态与临床心理学"},
+  {id:"psy_1102",english:"DSM-5",chinese:"精神障碍诊断与统计手册第五版",category:"变态与临床心理学"},
+  {id:"psy_1103",english:"ICD-11",chinese:"国际疾病分类第11版",category:"变态与临床心理学"},
+  {id:"psy_1104",english:"diagnosis",chinese:"诊断",category:"变态与临床心理学"},
+  {id:"psy_1105",english:"differential diagnosis",chinese:"鉴别诊断",category:"变态与临床心理学"},
+  {id:"psy_1106",english:"prognosis",chinese:"预后",category:"变态与临床心理学"},
+  {id:"psy_1107",english:"etiology",chinese:"病因学",category:"变态与临床心理学"},
+  {id:"psy_1108",english:"comorbidity",chinese:"共病",category:"变态与临床心理学"},
+  {id:"psy_1109",english:"prevalence",chinese:"患病率",category:"变态与临床心理学"},
+  {id:"psy_1110",english:"incidence",chinese:"发病率",category:"变态与临床心理学"},
+  {id:"psy_1111",english:"depression",chinese:"抑郁症",category:"变态与临床心理学"},
+  {id:"psy_1112",english:"major depressive disorder",chinese:"重性抑郁障碍",category:"变态与临床心理学"},
+  {id:"psy_1113",english:"dysthymia",chinese:"恶劣心境",category:"变态与临床心理学"},
+  {id:"psy_1114",english:"anhedonia",chinese:"快感缺失",category:"变态与临床心理学"},
+  {id:"psy_1115",english:"anxiety disorder",chinese:"焦虑障碍",category:"变态与临床心理学"},
+  {id:"psy_1116",english:"generalized anxiety disorder",chinese:"广泛性焦虑障碍",category:"变态与临床心理学"},
+  {id:"psy_1117",english:"panic disorder",chinese:"惊恐障碍",category:"变态与临床心理学"},
+  {id:"psy_1118",english:"panic attack",chinese:"惊恐发作",category:"变态与临床心理学"},
+  {id:"psy_1119",english:"agoraphobia",chinese:"广场恐惧症",category:"变态与临床心理学"},
+  {id:"psy_1120",english:"social anxiety disorder",chinese:"社交焦虑障碍",category:"变态与临床心理学"},
+  {id:"psy_1121",english:"specific phobia",chinese:"特定恐惧症",category:"变态与临床心理学"},
+  {id:"psy_1122",english:"OCD",chinese:"强迫症",category:"变态与临床心理学"},
+  {id:"psy_1123",english:"obsession",chinese:"强迫思维",category:"变态与临床心理学"},
+  {id:"psy_1124",english:"compulsion",chinese:"强迫行为",category:"变态与临床心理学"},
+  {id:"psy_1125",english:"PTSD",chinese:"创伤后应激障碍",category:"变态与临床心理学"},
+  {id:"psy_1126",english:"trauma",chinese:"创伤",category:"变态与临床心理学"},
+  {id:"psy_1127",english:"acute stress disorder",chinese:"急性应激障碍",category:"变态与临床心理学"},
+  {id:"psy_1128",english:"adjustment disorder",chinese:"适应障碍",category:"变态与临床心理学"},
+  {id:"psy_1129",english:"bipolar disorder",chinese:"双相障碍",category:"变态与临床心理学"},
+  {id:"psy_1130",english:"mania",chinese:"躁狂",category:"变态与临床心理学"},
+  {id:"psy_1131",english:"hypomania",chinese:"轻躁狂",category:"变态与临床心理学"},
+  {id:"psy_1132",english:"cyclothymia",chinese:"环性心境障碍",category:"变态与临床心理学"},
+  {id:"psy_1133",english:"schizophrenia",chinese:"精神分裂症",category:"变态与临床心理学"},
+  {id:"psy_1134",english:"psychosis",chinese:"精神病",category:"变态与临床心理学"},
+  {id:"psy_1135",english:"delusion",chinese:"妄想",category:"变态与临床心理学"},
+  {id:"psy_1136",english:"hallucination",chinese:"幻觉",category:"变态与临床心理学"},
+  {id:"psy_1137",english:"positive symptoms",chinese:"阳性症状",category:"变态与临床心理学"},
+  {id:"psy_1138",english:"negative symptoms",chinese:"阴性症状",category:"变态与临床心理学"},
+  {id:"psy_1139",english:"paranoia",chinese:"偏执",category:"变态与临床心理学"},
+  {id:"psy_1140",english:"catatonia",chinese:"紧张症",category:"变态与临床心理学"},
+  {id:"psy_1141",english:"personality disorder",chinese:"人格障碍",category:"变态与临床心理学"},
+  {id:"psy_1142",english:"borderline personality disorder",chinese:"边缘型人格障碍",category:"变态与临床心理学"},
+  {id:"psy_1143",english:"antisocial personality disorder",chinese:"反社会型人格障碍",category:"变态与临床心理学"},
+  {id:"psy_1144",english:"narcissistic personality disorder",chinese:"自恋型人格障碍",category:"变态与临床心理学"},
+  {id:"psy_1145",english:"avoidant personality disorder",chinese:"回避型人格障碍",category:"变态与临床心理学"},
+  {id:"psy_1146",english:"dependent personality disorder",chinese:"依赖型人格障碍",category:"变态与临床心理学"},
+  {id:"psy_1147",english:"histrionic personality disorder",chinese:"表演型人格障碍",category:"变态与临床心理学"},
+  {id:"psy_1148",english:"schizotypal personality disorder",chinese:"分裂型人格障碍",category:"变态与临床心理学"},
+  {id:"psy_1149",english:"eating disorder",chinese:"进食障碍",category:"变态与临床心理学"},
+  {id:"psy_1150",english:"anorexia nervosa",chinese:"神经性厌食症",category:"变态与临床心理学"},
+  {id:"psy_1151",english:"bulimia nervosa",chinese:"神经性贪食症",category:"变态与临床心理学"},
+  {id:"psy_1152",english:"binge eating disorder",chinese:"暴食障碍",category:"变态与临床心理学"},
+  {id:"psy_1153",english:"substance use disorder",chinese:"物质使用障碍",category:"变态与临床心理学"},
+  {id:"psy_1154",english:"addiction",chinese:"成瘾",category:"变态与临床心理学"},
+  {id:"psy_1155",english:"dependence",chinese:"依赖",category:"变态与临床心理学"},
+  {id:"psy_1156",english:"withdrawal",chinese:"戒断",category:"变态与临床心理学"},
+  {id:"psy_1157",english:"tolerance",chinese:"耐受性",category:"变态与临床心理学"},
+  {id:"psy_1158",english:"alcoholism",chinese:"酒精中毒",category:"变态与临床心理学"},
+  {id:"psy_1159",english:"ADHD",chinese:"注意缺陷多动障碍",category:"变态与临床心理学"},
+  {id:"psy_1160",english:"autism spectrum disorder",chinese:"自闭症谱系障碍",category:"变态与临床心理学"},
+  {id:"psy_1161",english:"Asperger syndrome",chinese:"阿斯伯格综合征",category:"变态与临床心理学"},
+  {id:"psy_1162",english:"intellectual disability",chinese:"智力障碍",category:"变态与临床心理学"},
+  {id:"psy_1163",english:"learning disorder",chinese:"学习障碍",category:"变态与临床心理学"},
+  {id:"psy_1164",english:"dissociative disorder",chinese:"解离障碍",category:"变态与临床心理学"},
+  {id:"psy_1165",english:"dissociative identity disorder",chinese:"解离性身份障碍",category:"变态与临床心理学"},
+  {id:"psy_1166",english:"depersonalization",chinese:"人格解体",category:"变态与临床心理学"},
+  {id:"psy_1167",english:"derealization",chinese:"现实解体",category:"变态与临床心理学"},
+  {id:"psy_1168",english:"somatic symptom disorder",chinese:"躯体症状障碍",category:"变态与临床心理学"},
+  {id:"psy_1169",english:"conversion disorder",chinese:"转换障碍",category:"变态与临床心理学"},
+  {id:"psy_1170",english:"illness anxiety disorder",chinese:"疾病焦虑障碍",category:"变态与临床心理学"},
+  {id:"psy_1171",english:"sleep disorder",chinese:"睡眠障碍",category:"变态与临床心理学"},
+  {id:"psy_1172",english:"insomnia",chinese:"失眠症",category:"变态与临床心理学"},
+  {id:"psy_1173",english:"narcolepsy",chinese:"发作性睡病",category:"变态与临床心理学"},
+  {id:"psy_1174",english:"sleep apnea",chinese:"睡眠呼吸暂停",category:"变态与临床心理学"},
+  {id:"psy_1175",english:"cognitive behavioral therapy",chinese:"认知行为疗法",category:"变态与临床心理学"},
+  {id:"psy_1176",english:"CBT",chinese:"认知行为治疗",category:"变态与临床心理学"},
+  {id:"psy_1177",english:"psychotherapy",chinese:"心理治疗",category:"变态与临床心理学"},
+  {id:"psy_1178",english:"psychoanalysis",chinese:"精神分析",category:"变态与临床心理学"},
+  {id:"psy_1179",english:"free association",chinese:"自由联想",category:"变态与临床心理学"},
+  {id:"psy_1180",english:"transference",chinese:"移情",category:"变态与临床心理学"},
+  {id:"psy_1181",english:"countertransference",chinese:"反移情",category:"变态与临床心理学"},
+  {id:"psy_1182",english:"resistance",chinese:"阻抗",category:"变态与临床心理学"},
+  {id:"psy_1183",english:"humanistic therapy",chinese:"人本主义治疗",category:"变态与临床心理学"},
+  {id:"psy_1184",english:"person-centered therapy",chinese:"以人为中心疗法",category:"变态与临床心理学"},
+  {id:"psy_1185",english:"Carl Rogers",chinese:"卡尔·罗杰斯",category:"变态与临床心理学"},
+  {id:"psy_1186",english:"unconditional positive regard",chinese:"无条件积极关注",category:"变态与临床心理学"},
+  {id:"psy_1187",english:"dialectical behavior therapy",chinese:"辩证行为疗法",category:"变态与临床心理学"},
+  {id:"psy_1188",english:"DBT",chinese:"DBT疗法",category:"变态与临床心理学"},
+  {id:"psy_1189",english:"acceptance and commitment therapy",chinese:"接纳承诺疗法",category:"变态与临床心理学"},
+  {id:"psy_1190",english:"ACT",chinese:"ACT疗法",category:"变态与临床心理学"},
+  {id:"psy_1191",english:"exposure therapy",chinese:"暴露疗法",category:"变态与临床心理学"},
+  {id:"psy_1192",english:"systematic desensitization",chinese:"系统脱敏",category:"变态与临床心理学"},
+  {id:"psy_1193",english:"aversion therapy",chinese:"厌恶疗法",category:"变态与临床心理学"},
+  {id:"psy_1194",english:"token economy",chinese:"代币制",category:"变态与临床心理学"},
+  {id:"psy_1195",english:"mindfulness",chinese:"正念",category:"变态与临床心理学"},
+  {id:"psy_1196",english:"mindfulness-based cognitive therapy",chinese:"正念认知疗法",category:"变态与临床心理学"},
+  {id:"psy_1197",english:"EMDR",chinese:"眼动脱敏与再加工",category:"变态与临床心理学"},
+  {id:"psy_1198",english:"psychopharmacology",chinese:"精神药理学",category:"变态与临床心理学"},
+  {id:"psy_1199",english:"antidepressant",chinese:"抗抑郁药",category:"变态与临床心理学"},
+  {id:"psy_1200",english:"antipsychotic",chinese:"抗精神病药",category:"变态与临床心理学"},
+  {id:"psy_1201",english:"anxiolytic",chinese:"抗焦虑药",category:"变态与临床心理学"},
+  {id:"psy_1202",english:"mood stabilizer",chinese:"心境稳定剂",category:"变态与临床心理学"},
+  {id:"psy_1203",english:"electroconvulsive therapy",chinese:"电休克疗法",category:"变态与临床心理学"},
+  {id:"psy_1204",english:"TMS",chinese:"经颅磁刺激",category:"变态与临床心理学"},
+  {id:"psy_1205",english:"suicide",chinese:"自杀",category:"变态与临床心理学"},
+  {id:"psy_1206",english:"self-harm",chinese:"自伤",category:"变态与临床心理学"},
+  {id:"psy_1207",english:"stigma",chinese:"污名化",category:"变态与临床心理学"},
+
+  // === 11. 神经科学与生物心理学 (Neuroscience & Biological Psychology) ===
+  {id:"psy_1300",english:"neuroscience",chinese:"神经科学",category:"神经科学与生物心理学"},
+  {id:"psy_1301",english:"neuron",chinese:"神经元",category:"神经科学与生物心理学"},
+  {id:"psy_1302",english:"axon",chinese:"轴突",category:"神经科学与生物心理学"},
+  {id:"psy_1303",english:"dendrite",chinese:"树突",category:"神经科学与生物心理学"},
+  {id:"psy_1304",english:"soma",chinese:"胞体",category:"神经科学与生物心理学"},
+  {id:"psy_1305",english:"myelin sheath",chinese:"髓鞘",category:"神经科学与生物心理学"},
+  {id:"psy_1306",english:"node of Ranvier",chinese:"郎飞结",category:"神经科学与生物心理学"},
+  {id:"psy_1307",english:"synapse",chinese:"突触",category:"神经科学与生物心理学"},
+  {id:"psy_1308",english:"synaptic cleft",chinese:"突触间隙",category:"神经科学与生物心理学"},
+  {id:"psy_1309",english:"presynaptic",chinese:"突触前",category:"神经科学与生物心理学"},
+  {id:"psy_1310",english:"postsynaptic",chinese:"突触后",category:"神经科学与生物心理学"},
+  {id:"psy_1311",english:"action potential",chinese:"动作电位",category:"神经科学与生物心理学"},
+  {id:"psy_1312",english:"resting potential",chinese:"静息电位",category:"神经科学与生物心理学"},
+  {id:"psy_1313",english:"depolarization",chinese:"去极化",category:"神经科学与生物心理学"},
+  {id:"psy_1314",english:"repolarization",chinese:"复极化",category:"神经科学与生物心理学"},
+  {id:"psy_1315",english:"hyperpolarization",chinese:"超极化",category:"神经科学与生物心理学"},
+  {id:"psy_1316",english:"refractory period",chinese:"不应期",category:"神经科学与生物心理学"},
+  {id:"psy_1317",english:"all-or-none principle",chinese:"全或无原则",category:"神经科学与生物心理学"},
+  {id:"psy_1318",english:"neurotransmitter",chinese:"神经递质",category:"神经科学与生物心理学"},
+  {id:"psy_1319",english:"dopamine",chinese:"多巴胺",category:"神经科学与生物心理学"},
+  {id:"psy_1320",english:"serotonin",chinese:"血清素",category:"神经科学与生物心理学"},
+  {id:"psy_1321",english:"norepinephrine",chinese:"去甲肾上腺素",category:"神经科学与生物心理学"},
+  {id:"psy_1322",english:"acetylcholine",chinese:"乙酰胆碱",category:"神经科学与生物心理学"},
+  {id:"psy_1323",english:"GABA",chinese:"γ-氨基丁酸",category:"神经科学与生物心理学"},
+  {id:"psy_1324",english:"glutamate",chinese:"谷氨酸",category:"神经科学与生物心理学"},
+  {id:"psy_1325",english:"endorphin",chinese:"内啡肽",category:"神经科学与生物心理学"},
+  {id:"psy_1326",english:"oxytocin",chinese:"催产素",category:"神经科学与生物心理学"},
+  {id:"psy_1327",english:"cortisol",chinese:"皮质醇",category:"神经科学与生物心理学"},
+  {id:"psy_1328",english:"adrenaline",chinese:"肾上腺素",category:"神经科学与生物心理学"},
+  {id:"psy_1329",english:"agonist",chinese:"激动剂",category:"神经科学与生物心理学"},
+  {id:"psy_1330",english:"antagonist",chinese:"拮抗剂",category:"神经科学与生物心理学"},
+  {id:"psy_1331",english:"reuptake",chinese:"再摄取",category:"神经科学与生物心理学"},
+  {id:"psy_1332",english:"central nervous system",chinese:"中枢神经系统",category:"神经科学与生物心理学"},
+  {id:"psy_1333",english:"peripheral nervous system",chinese:"外周神经系统",category:"神经科学与生物心理学"},
+  {id:"psy_1334",english:"somatic nervous system",chinese:"躯体神经系统",category:"神经科学与生物心理学"},
+  {id:"psy_1335",english:"autonomic nervous system",chinese:"自主神经系统",category:"神经科学与生物心理学"},
+  {id:"psy_1336",english:"sympathetic nervous system",chinese:"交感神经系统",category:"神经科学与生物心理学"},
+  {id:"psy_1337",english:"parasympathetic nervous system",chinese:"副交感神经系统",category:"神经科学与生物心理学"},
+  {id:"psy_1338",english:"enteric nervous system",chinese:"肠神经系统",category:"神经科学与生物心理学"},
+  {id:"psy_1339",english:"brain",chinese:"大脑",category:"神经科学与生物心理学"},
+  {id:"psy_1340",english:"cerebrum",chinese:"大脑",category:"神经科学与生物心理学"},
+  {id:"psy_1341",english:"cerebral cortex",chinese:"大脑皮层",category:"神经科学与生物心理学"},
+  {id:"psy_1342",english:"frontal lobe",chinese:"额叶",category:"神经科学与生物心理学"},
+  {id:"psy_1343",english:"parietal lobe",chinese:"顶叶",category:"神经科学与生物心理学"},
+  {id:"psy_1344",english:"temporal lobe",chinese:"颞叶",category:"神经科学与生物心理学"},
+  {id:"psy_1345",english:"occipital lobe",chinese:"枕叶",category:"神经科学与生物心理学"},
+  {id:"psy_1346",english:"prefrontal cortex",chinese:"前额叶皮层",category:"神经科学与生物心理学"},
+  {id:"psy_1347",english:"motor cortex",chinese:"运动皮层",category:"神经科学与生物心理学"},
+  {id:"psy_1348",english:"somatosensory cortex",chinese:"躯体感觉皮层",category:"神经科学与生物心理学"},
+  {id:"psy_1349",english:"visual cortex",chinese:"视觉皮层",category:"神经科学与生物心理学"},
+  {id:"psy_1350",english:"auditory cortex",chinese:"听觉皮层",category:"神经科学与生物心理学"},
+  {id:"psy_1351",english:"Broca's area",chinese:"布洛卡区",category:"神经科学与生物心理学"},
+  {id:"psy_1352",english:"Wernicke's area",chinese:"韦尼克区",category:"神经科学与生物心理学"},
+  {id:"psy_1353",english:"corpus callosum",chinese:"胼胝体",category:"神经科学与生物心理学"},
+  {id:"psy_1354",english:"lateralization",chinese:"偏侧化",category:"神经科学与生物心理学"},
+  {id:"psy_1355",english:"split-brain",chinese:"裂脑",category:"神经科学与生物心理学"},
+  {id:"psy_1356",english:"cerebellum",chinese:"小脑",category:"神经科学与生物心理学"},
+  {id:"psy_1357",english:"brainstem",chinese:"脑干",category:"神经科学与生物心理学"},
+  {id:"psy_1358",english:"medulla oblongata",chinese:"延髓",category:"神经科学与生物心理学"},
+  {id:"psy_1359",english:"pons",chinese:"脑桥",category:"神经科学与生物心理学"},
+  {id:"psy_1360",english:"midbrain",chinese:"中脑",category:"神经科学与生物心理学"},
+  {id:"psy_1361",english:"thalamus",chinese:"丘脑",category:"神经科学与生物心理学"},
+  {id:"psy_1362",english:"hypothalamus",chinese:"下丘脑",category:"神经科学与生物心理学"},
+  {id:"psy_1363",english:"hippocampus",chinese:"海马体",category:"神经科学与生物心理学"},
+  {id:"psy_1364",english:"amygdala",chinese:"杏仁核",category:"神经科学与生物心理学"},
+  {id:"psy_1365",english:"basal ganglia",chinese:"基底神经节",category:"神经科学与生物心理学"},
+  {id:"psy_1366",english:"nucleus accumbens",chinese:"伏隔核",category:"神经科学与生物心理学"},
+  {id:"psy_1367",english:"limbic system",chinese:"边缘系统",category:"神经科学与生物心理学"},
+  {id:"psy_1368",english:"reticular formation",chinese:"网状结构",category:"神经科学与生物心理学"},
+  {id:"psy_1369",english:"pineal gland",chinese:"松果体",category:"神经科学与生物心理学"},
+  {id:"psy_1370",english:"pituitary gland",chinese:"脑垂体",category:"神经科学与生物心理学"},
+  {id:"psy_1371",english:"EEG",chinese:"脑电图",category:"神经科学与生物心理学"},
+  {id:"psy_1372",english:"fMRI",chinese:"功能性磁共振成像",category:"神经科学与生物心理学"},
+  {id:"psy_1373",english:"PET scan",chinese:"正电子发射断层扫描",category:"神经科学与生物心理学"},
+  {id:"psy_1374",english:"CT scan",chinese:"计算机断层扫描",category:"神经科学与生物心理学"},
+  {id:"psy_1375",english:"MEG",chinese:"脑磁图",category:"神经科学与生物心理学"},
+  {id:"psy_1376",english:"DTI",chinese:"弥散张量成像",category:"神经科学与生物心理学"},
+  {id:"psy_1377",english:"plasticity",chinese:"可塑性",category:"神经科学与生物心理学"},
+  {id:"psy_1378",english:"neurogenesis",chinese:"神经发生",category:"神经科学与生物心理学"},
+  {id:"psy_1379",english:"neuroplasticity",chinese:"神经可塑性",category:"神经科学与生物心理学"},
+  {id:"psy_1380",english:"long-term potentiation",chinese:"长时程增强",category:"神经科学与生物心理学"},
+  {id:"psy_1381",english:"long-term depression",chinese:"长时程抑制",category:"神经科学与生物心理学"},
+  {id:"psy_1382",english:"synaptic plasticity",chinese:"突触可塑性",category:"神经科学与生物心理学"},
+  {id:"psy_1383",english:"pruning",chinese:"修剪",category:"神经科学与生物心理学"},
+  {id:"psy_1384",english:"default mode network",chinese:"默认模式网络",category:"神经科学与生物心理学"},
+  {id:"psy_1385",english:"mirror neuron",chinese:"镜像神经元",category:"神经科学与生物心理学"},
+  {id:"psy_1386",english:"connectome",chinese:"连接组",category:"神经科学与生物心理学"},
+  {id:"psy_1387",english:"endocrinology",chinese:"内分泌学",category:"神经科学与生物心理学"},
+  {id:"psy_1388",english:"hormone",chinese:"激素",category:"神经科学与生物心理学"},
+  {id:"psy_1389",english:"testosterone",chinese:"睾酮",category:"神经科学与生物心理学"},
+  {id:"psy_1390",english:"estrogen",chinese:"雌激素",category:"神经科学与生物心理学"},
+  {id:"psy_1391",english:"HPA axis",chinese:"下丘脑-垂体-肾上腺轴",category:"神经科学与生物心理学"},
+  {id:"psy_1392",english:"fight-or-flight",chinese:"战斗或逃跑",category:"神经科学与生物心理学"},
+  {id:"psy_1393",english:"rest-and-digest",chinese:"休息与消化",category:"神经科学与生物心理学"},
+  {id:"psy_1394",english:"Phineas Gage",chinese:"菲尼亚斯·盖奇",category:"神经科学与生物心理学"},
+
+  // === 12. 心理测量与评估 (Psychometrics & Assessment) ===
+  {id:"psy_1400",english:"psychometrics",chinese:"心理测量学",category:"心理测量与评估"},
+  {id:"psy_1401",english:"psychological test",chinese:"心理测验",category:"心理测量与评估"},
+  {id:"psy_1402",english:"assessment",chinese:"评估",category:"心理测量与评估"},
+  {id:"psy_1403",english:"intelligence quotient",chinese:"智商",category:"心理测量与评估"},
+  {id:"psy_1404",english:"intelligence",chinese:"智力",category:"心理测量与评估"},
+  {id:"psy_1405",english:"fluid intelligence",chinese:"流体智力",category:"心理测量与评估"},
+  {id:"psy_1406",english:"crystallized intelligence",chinese:"晶体智力",category:"心理测量与评估"},
+  {id:"psy_1407",english:"Stanford-Binet test",chinese:"斯坦福-比奈量表",category:"心理测量与评估"},
+  {id:"psy_1408",english:"Wechsler Adult Intelligence Scale",chinese:"韦克斯勒成人智力量表",category:"心理测量与评估"},
+  {id:"psy_1409",english:"WAIS",chinese:"韦氏成人智力量表",category:"心理测量与评估"},
+  {id:"psy_1410",english:"WISC",chinese:"韦氏儿童智力量表",category:"心理测量与评估"},
+  {id:"psy_1411",english:"standardization",chinese:"标准化",category:"心理测量与评估"},
+  {id:"psy_1412",english:"norm",chinese:"常模",category:"心理测量与评估"},
+  {id:"psy_1413",english:"normative sample",chinese:"常模样本",category:"心理测量与评估"},
+  {id:"psy_1414",english:"percentile",chinese:"百分位数",category:"心理测量与评估"},
+  {id:"psy_1415",english:"stanine",chinese:"标准九分",category:"心理测量与评估"},
+  {id:"psy_1416",english:"z-score",chinese:"z分数",category:"心理测量与评估"},
+  {id:"psy_1417",english:"T-score",chinese:"T分数",category:"心理测量与评估"},
+  {id:"psy_1418",english:"reliability",chinese:"信度",category:"心理测量与评估"},
+  {id:"psy_1419",english:"test-retest reliability",chinese:"重测信度",category:"心理测量与评估"},
+  {id:"psy_1420",english:"internal consistency",chinese:"内部一致性",category:"心理测量与评估"},
+  {id:"psy_1421",english:"split-half reliability",chinese:"分半信度",category:"心理测量与评估"},
+  {id:"psy_1422",english:"inter-rater reliability",chinese:"评分者间信度",category:"心理测量与评估"},
+  {id:"psy_1423",english:"parallel forms reliability",chinese:"平行信度",category:"心理测量与评估"},
+  {id:"psy_1424",english:"Cronbach's alpha",chinese:"克隆巴赫α系数",category:"心理测量与评估"},
+  {id:"psy_1425",english:"validity",chinese:"效度",category:"心理测量与评估"},
+  {id:"psy_1426",english:"content validity",chinese:"内容效度",category:"心理测量与评估"},
+  {id:"psy_1427",english:"face validity",chinese:"表面效度",category:"心理测量与评估"},
+  {id:"psy_1428",english:"construct validity",chinese:"结构效度",category:"心理测量与评估"},
+  {id:"psy_1429",english:"convergent validity",chinese:"聚合效度",category:"心理测量与评估"},
+  {id:"psy_1430",english:"discriminant validity",chinese:"区分效度",category:"心理测量与评估"},
+  {id:"psy_1431",english:"criterion validity",chinese:"效标效度",category:"心理测量与评估"},
+  {id:"psy_1432",english:"concurrent validity",chinese:"同时效度",category:"心理测量与评估"},
+  {id:"psy_1433",english:"predictive validity",chinese:"预测效度",category:"心理测量与评估"},
+  {id:"psy_1434",english:"factor analysis",chinese:"因素分析",category:"心理测量与评估"},
+  {id:"psy_1435",english:"exploratory factor analysis",chinese:"探索性因素分析",category:"心理测量与评估"},
+  {id:"psy_1436",english:"confirmatory factor analysis",chinese:"验证性因素分析",category:"心理测量与评估"},
+  {id:"psy_1437",english:"item response theory",chinese:"项目反应理论",category:"心理测量与评估"},
+  {id:"psy_1438",english:"IRT",chinese:"项目反应理论",category:"心理测量与评估"},
+  {id:"psy_1439",english:"item difficulty",chinese:"项目难度",category:"心理测量与评估"},
+  {id:"psy_1440",english:"item discrimination",chinese:"项目区分度",category:"心理测量与评估"},
+  {id:"psy_1441",english:"ceiling effect",chinese:"天花板效应",category:"心理测量与评估"},
+  {id:"psy_1442",english:"floor effect",chinese:"地板效应",category:"心理测量与评估"},
+  {id:"psy_1443",english:"MMPI",chinese:"明尼苏达多项人格量表",category:"心理测量与评估"},
+  {id:"psy_1444",english:"Rorschach test",chinese:"罗夏墨迹测验",category:"心理测量与评估"},
+  {id:"psy_1445",english:"TAT",chinese:"主题统觉测验",category:"心理测量与评估"},
+  {id:"psy_1446",english:"Beck Depression Inventory",chinese:"贝克抑郁量表",category:"心理测量与评估"},
+  {id:"psy_1447",english:"Hamilton Depression Rating Scale",chinese:"汉密尔顿抑郁量表",category:"心理测量与评估"},
+  {id:"psy_1448",english:"NEO-PI-R",chinese:"NEO人格量表修订版",category:"心理测量与评估"},
+  {id:"psy_1449",english:"MBTI",chinese:"迈尔斯-布里格斯类型指标",category:"心理测量与评估"},
+  {id:"psy_1450",english:"projective test",chinese:"投射测验",category:"心理测量与评估"},
+  {id:"psy_1451",english:"objective test",chinese:"客观测验",category:"心理测量与评估"},
+  {id:"psy_1452",english:"neuropsychological assessment",chinese:"神经心理评估",category:"心理测量与评估"},
+  {id:"psy_1453",english:"battery",chinese:"成套测验",category:"心理测量与评估"},
+  {id:"psy_1454",english:"achievement test",chinese:"成就测验",category:"心理测量与评估"},
+  {id:"psy_1455",english:"aptitude test",chinese:"能力倾向测验",category:"心理测量与评估"},
+  {id:"psy_1456",english:"Spearman's g",chinese:"斯皮尔曼g因素",category:"心理测量与评估"},
+  {id:"psy_1457",english:"multiple intelligences",chinese:"多元智力",category:"心理测量与评估"},
+  {id:"psy_1458",english:"Gardner",chinese:"加德纳",category:"心理测量与评估"},
+  {id:"psy_1459",english:"triarchic theory of intelligence",chinese:"智力三元理论",category:"心理测量与评估"},
+  {id:"psy_1460",english:"Sternberg",chinese:"斯滕伯格",category:"心理测量与评估"},
+  {id:"psy_1461",english:"emotional intelligence",chinese:"情绪智力",category:"心理测量与评估"},
+  {id:"psy_1462",english:"Flynn effect",chinese:"弗林效应",category:"心理测量与评估"},
+  {id:"psy_1463",english:"bias in testing",chinese:"测验偏差",category:"心理测量与评估"},
+  {id:"psy_1464",english:"cultural bias",chinese:"文化偏差",category:"心理测量与评估"},
+
+  // === 13. 心理药理学 (Psychopharmacology) ===
+  {id:"psy_1500",english:"psychopharmacology",chinese:"精神药理学",category:"心理药理学"},
+  {id:"psy_1501",english:"pharmacokinetics",chinese:"药代动力学",category:"心理药理学"},
+  {id:"psy_1502",english:"pharmacodynamics",chinese:"药效动力学",category:"心理药理学"},
+  {id:"psy_1503",english:"neurotransmitter",chinese:"神经递质",category:"心理药理学"},
+  {id:"psy_1504",english:"receptor",chinese:"受体",category:"心理药理学"},
+  {id:"psy_1505",english:"agonist",chinese:"激动剂",category:"心理药理学"},
+  {id:"psy_1506",english:"antagonist",chinese:"拮抗剂",category:"心理药理学"},
+  {id:"psy_1507",english:"partial agonist",chinese:"部分激动剂",category:"心理药理学"},
+  {id:"psy_1508",english:"inverse agonist",chinese:"反向激动剂",category:"心理药理学"},
+  {id:"psy_1509",english:"reuptake inhibitor",chinese:"再摄取抑制剂",category:"心理药理学"},
+  {id:"psy_1510",english:"SSRI",chinese:"选择性血清素再摄取抑制剂",category:"心理药理学"},
+  {id:"psy_1511",english:"fluoxetine",chinese:"氟西汀",category:"心理药理学"},
+  {id:"psy_1512",english:"sertraline",chinese:"舍曲林",category:"心理药理学"},
+  {id:"psy_1513",english:"SNRI",chinese:"血清素去甲肾上腺素再摄取抑制剂",category:"心理药理学"},
+  {id:"psy_1514",english:"venlafaxine",chinese:"文拉法辛",category:"心理药理学"},
+  {id:"psy_1515",english:"MAOI",chinese:"单胺氧化酶抑制剂",category:"心理药理学"},
+  {id:"psy_1516",english:"tricyclic antidepressant",chinese:"三环类抗抑郁药",category:"心理药理学"},
+  {id:"psy_1517",english:"antidepressant",chinese:"抗抑郁药",category:"心理药理学"},
+  {id:"psy_1518",english:"antipsychotic",chinese:"抗精神病药",category:"心理药理学"},
+  {id:"psy_1519",english:"typical antipsychotic",chinese:"典型抗精神病药",category:"心理药理学"},
+  {id:"psy_1520",english:"atypical antipsychotic",chinese:"非典型抗精神病药",category:"心理药理学"},
+  {id:"psy_1521",english:"haloperidol",chinese:"氟哌啶醇",category:"心理药理学"},
+  {id:"psy_1522",english:"clozapine",chinese:"氯氮平",category:"心理药理学"},
+  {id:"psy_1523",english:"risperidone",chinese:"利培酮",category:"心理药理学"},
+  {id:"psy_1524",english:"anxiolytic",chinese:"抗焦虑药",category:"心理药理学"},
+  {id:"psy_1525",english:"benzodiazepine",chinese:"苯二氮䓬类",category:"心理药理学"},
+  {id:"psy_1526",english:"diazepam",chinese:"地西泮",category:"心理药理学"},
+  {id:"psy_1527",english:"alprazolam",chinese:"阿普唑仑",category:"心理药理学"},
+  {id:"psy_1528",english:"mood stabilizer",chinese:"心境稳定剂",category:"心理药理学"},
+  {id:"psy_1529",english:"lithium",chinese:"锂盐",category:"心理药理学"},
+  {id:"psy_1530",english:"valproate",chinese:"丙戊酸盐",category:"心理药理学"},
+  {id:"psy_1531",english:"carbamazepine",chinese:"卡马西平",category:"心理药理学"},
+  {id:"psy_1532",english:"lamotrigine",chinese:"拉莫三嗪",category:"心理药理学"},
+  {id:"psy_1533",english:"stimulant",chinese:"兴奋剂",category:"心理药理学"},
+  {id:"psy_1534",english:"methylphenidate",chinese:"哌甲酯",category:"心理药理学"},
+  {id:"psy_1535",english:"amphetamine",chinese:"安非他明",category:"心理药理学"},
+  {id:"psy_1536",english:"dopamine hypothesis",chinese:"多巴胺假说",category:"心理药理学"},
+  {id:"psy_1537",english:"serotonin hypothesis",chinese:"血清素假说",category:"心理药理学"},
+  {id:"psy_1538",english:"blood-brain barrier",chinese:"血脑屏障",category:"心理药理学"},
+  {id:"psy_1539",english:"half-life",chinese:"半衰期",category:"心理药理学"},
+  {id:"psy_1540",english:"bioavailability",chinese:"生物利用度",category:"心理药理学"},
+  {id:"psy_1541",english:"side effect",chinese:"副作用",category:"心理药理学"},
+  {id:"psy_1542",english:"tardive dyskinesia",chinese:"迟发性运动障碍",category:"心理药理学"},
+  {id:"psy_1543",english:"serotonin syndrome",chinese:"血清素综合征",category:"心理药理学"},
+  {id:"psy_1544",english:"neuroleptic malignant syndrome",chinese:"抗精神病药恶性综合征",category:"心理药理学"},
+  {id:"psy_1545",english:"placebo",chinese:"安慰剂",category:"心理药理学"},
+  {id:"psy_1546",english:"placebo effect",chinese:"安慰剂效应",category:"心理药理学"},
+  {id:"psy_1547",english:"nocebo effect",chinese:"反安慰剂效应",category:"心理药理学"},
+  {id:"psy_1548",english:"double-blind",chinese:"双盲",category:"心理药理学"},
+  {id:"psy_1549",english:"randomized controlled trial",chinese:"随机对照试验",category:"心理药理学"},
+  {id:"psy_1550",english:"tolerance",chinese:"耐受性",category:"心理药理学"},
+  {id:"psy_1551",english:"withdrawal",chinese:"戒断",category:"心理药理学"},
+  {id:"psy_1552",english:"dependence",chinese:"依赖",category:"心理药理学"},
+  {id:"psy_1553",english:"addiction",chinese:"成瘾",category:"心理药理学"},
+
+  // === 14. 词根词缀 (Roots & Affixes) ===
+  {id:"psy_1600",english:"psych-",chinese:"心理/精神",category:"词根词缀"},
+  {id:"psy_1601",english:"-ology",chinese:"学科/研究",category:"词根词缀"},
+  {id:"psy_1602",english:"psychology",chinese:"心理学 (=psych+ology)",category:"词根词缀"},
+  {id:"psy_1603",english:"cogn-",chinese:"认知/知道",category:"词根词缀"},
+  {id:"psy_1604",english:"cognition",chinese:"认知 (cogn+ition)",category:"词根词缀"},
+  {id:"psy_1605",english:"neur-",chinese:"神经",category:"词根词缀"},
+  {id:"psy_1606",english:"neuron",chinese:"神经元",category:"词根词缀"},
+  {id:"psy_1607",english:"percept-",chinese:"感知",category:"词根词缀"},
+  {id:"psy_1608",english:"perception",chinese:"知觉 (percept+ion)",category:"词根词缀"},
+  {id:"psy_1609",english:"affect-",chinese:"情感",category:"词根词缀"},
+  {id:"psy_1610",english:"affective",chinese:"情感的",category:"词根词缀"},
+  {id:"psy_1611",english:"-phobia",chinese:"恐惧（症）",category:"词根词缀"},
+  {id:"psy_1612",english:"agoraphobia",chinese:"广场恐惧症 (agora+phobia)",category:"词根词缀"},
+  {id:"psy_1613",english:"-mania",chinese:"躁狂/狂热",category:"词根词缀"},
+  {id:"psy_1614",english:"kleptomania",chinese:"偷窃癖",category:"词根词缀"},
+  {id:"psy_1615",english:"a-/an-",chinese:"缺乏/无",category:"词根词缀"},
+  {id:"psy_1616",english:"anhedonia",chinese:"快感缺失 (an+hedon+ia)",category:"词根词缀"},
+  {id:"psy_1617",english:"hyper-",chinese:"过度/高于",category:"词根词缀"},
+  {id:"psy_1618",english:"hyperactivity",chinese:"多动 (hyper+activity)",category:"词根词缀"},
+  {id:"psy_1619",english:"hypo-",chinese:"不足/低于",category:"词根词缀"},
+  {id:"psy_1620",english:"hypothalamus",chinese:"下丘脑 (hypo+thalamus)",category:"词根词缀"},
+  {id:"psy_1621",english:"-genic",chinese:"产生/引起",category:"词根词缀"},
+  {id:"psy_1622",english:"psychogenic",chinese:"心因性的",category:"词根词缀"},
+  {id:"psy_1623",english:"somat-",chinese:"身体",category:"词根词缀"},
+  {id:"psy_1624",english:"psychosomatic",chinese:"心身的 (psycho+somat+ic)",category:"词根词缀"},
+  {id:"psy_1625",english:"path-",chinese:"疾病/痛苦",category:"词根词缀"},
+  {id:"psy_1626",english:"psychopathology",chinese:"精神病理学 (psycho+patho+logy)",category:"词根词缀"},
+  {id:"psy_1627",english:"schiz-",chinese:"分裂",category:"词根词缀"},
+  {id:"psy_1628",english:"schizophrenia",chinese:"精神分裂症 (schizo+phren+ia)",category:"词根词缀"},
+  {id:"psy_1629",english:"-phren-",chinese:"心智/膈",category:"词根词缀"},
+  {id:"psy_1630",english:"dys-",chinese:"障碍/困难",category:"词根词缀"},
+  {id:"psy_1631",english:"dyslexia",chinese:"阅读障碍 (dys+lex+ia)",category:"词根词缀"},
+  {id:"psy_1632",english:"-lex-",chinese:"阅读/词汇",category:"词根词缀"},
+  {id:"psy_1633",english:"-ia/-sis",chinese:"状态/病症",category:"词根词缀"},
+  {id:"psy_1634",english:"amnesia",chinese:"遗忘症 (a+mne+ia)",category:"词根词缀"},
+  {id:"psy_1635",english:"-mne-",chinese:"记忆",category:"词根词缀"},
+  {id:"psy_1636",english:"endo-",chinese:"内部",category:"词根词缀"},
+  {id:"psy_1637",english:"endorphin",chinese:"内啡肽 (endo+morph+in)",category:"词根词缀"},
+  {id:"psy_1638",english:"para-",chinese:"异常/旁边",category:"词根词缀"},
+  {id:"psy_1639",english:"paranoia",chinese:"偏执 (para+noia)",category:"词根词缀"},
+  {id:"psy_1640",english:"-noia",chinese:"心智/思想",category:"词根词缀"},
+  {id:"psy_1641",english:"narc-",chinese:"麻木/自恋",category:"词根词缀"},
+  {id:"psy_1642",english:"narcissism",chinese:"自恋",category:"词根词缀"},
+  {id:"psy_1643",english:"thanat-",chinese:"死亡",category:"词根词缀"},
+  {id:"psy_1644",english:"thanatology",chinese:"死亡学",category:"词根词缀"},
+  {id:"psy_1645",english:"-therapy",chinese:"治疗",category:"词根词缀"},
+  {id:"psy_1646",english:"psychotherapy",chinese:"心理治疗",category:"词根词缀"},
+  {id:"psy_1647",english:"intro-",chinese:"向内",category:"词根词缀"},
+  {id:"psy_1648",english:"introspection",chinese:"内省",category:"词根词缀"},
+  {id:"psy_1649",english:"extra-/extro-",chinese:"向外",category:"词根词缀"},
+  {id:"psy_1650",english:"extraversion",chinese:"外向性",category:"词根词缀"},
+  {id:"psy_1651",english:"-spect-",chinese:"看",category:"词根词缀"},
+  {id:"psy_1652",english:"retrospect",chinese:"回顾 (retro+spect)",category:"词根词缀"},
+  {id:"psy_1653",english:"-ject-",chinese:"投射/投掷",category:"词根词缀"},
+  {id:"psy_1654",english:"projection",chinese:"投射 (pro+ject+ion)",category:"词根词缀"},
+  {id:"psy_1655",english:"-press-",chinese:"压",category:"词根词缀"},
+  {id:"psy_1656",english:"repression",chinese:"压抑 (re+press+ion)",category:"词根词缀"},
+  {id:"psy_1657",english:"sub-",chinese:"在...之下",category:"词根词缀"},
+  {id:"psy_1658",english:"sublimation",chinese:"升华 (sub+lim+ation)",category:"词根词缀"},
+  {id:"psy_1659",english:"-lim-",chinese:"界限/阈值",category:"词根词缀"},
+  {id:"psy_1660",english:"subliminal",chinese:"阈下的 (sub+lim+inal)",category:"词根词缀"},
+
+  // === 15. 其他与跨学科 (Other & Interdisciplinary) ===
+  {id:"psy_1700",english:"consciousness",chinese:"意识",category:"其他与跨学科"},
+  {id:"psy_1701",english:"unconscious",chinese:"无意识",category:"其他与跨学科"},
+  {id:"psy_1702",english:"subconscious",chinese:"潜意识",category:"其他与跨学科"},
+  {id:"psy_1703",english:"altered state of consciousness",chinese:"意识改变状态",category:"其他与跨学科"},
+  {id:"psy_1704",english:"sleep",chinese:"睡眠",category:"其他与跨学科"},
+  {id:"psy_1705",english:"REM sleep",chinese:"快速眼动睡眠",category:"其他与跨学科"},
+  {id:"psy_1706",english:"NREM sleep",chinese:"非快速眼动睡眠",category:"其他与跨学科"},
+  {id:"psy_1707",english:"circadian rhythm",chinese:"昼夜节律",category:"其他与跨学科"},
+  {id:"psy_1708",english:"dream",chinese:"梦",category:"其他与跨学科"},
+  {id:"psy_1709",english:"lucid dreaming",chinese:"清醒梦",category:"其他与跨学科"},
+  {id:"psy_1710",english:"hypnosis",chinese:"催眠",category:"其他与跨学科"},
+  {id:"psy_1711",english:"meditation",chinese:"冥想",category:"其他与跨学科"},
+  {id:"psy_1712",english:"mindfulness",chinese:"正念",category:"其他与跨学科"},
+  {id:"psy_1713",english:"psycholinguistics",chinese:"心理语言学",category:"其他与跨学科"},
+  {id:"psy_1714",english:"artificial intelligence",chinese:"人工智能",category:"其他与跨学科"},
+  {id:"psy_1715",english:"Turing test",chinese:"图灵测试",category:"其他与跨学科"},
+  {id:"psy_1716",english:"neural network",chinese:"神经网络",category:"其他与跨学科"},
+  {id:"psy_1717",english:"deep learning",chinese:"深度学习",category:"其他与跨学科"},
+  {id:"psy_1718",english:"forensic psychology",chinese:"司法心理学",category:"其他与跨学科"},
+  {id:"psy_1719",english:"criminal profiling",chinese:"犯罪画像",category:"其他与跨学科"},
+  {id:"psy_1720",english:"health psychology",chinese:"健康心理学",category:"其他与跨学科"},
+  {id:"psy_1721",english:"sports psychology",chinese:"运动心理学",category:"其他与跨学科"},
+  {id:"psy_1722",english:"educational psychology",chinese:"教育心理学",category:"其他与跨学科"},
+  {id:"psy_1723",english:"industrial-organizational psychology",chinese:"工业与组织心理学",category:"其他与跨学科"},
+  {id:"psy_1724",english:"consumer psychology",chinese:"消费心理学",category:"其他与跨学科"},
+  {id:"psy_1725",english:"media psychology",chinese:"媒体心理学",category:"其他与跨学科"},
+  {id:"psy_1726",english:"military psychology",chinese:"军事心理学",category:"其他与跨学科"},
+  {id:"psy_1727",english:"traffic psychology",chinese:"交通心理学",category:"其他与跨学科"},
+  {id:"psy_1728",english:"environmental psychology",chinese:"环境心理学",category:"其他与跨学科"},
+  {id:"psy_1729",english:"animal cognition",chinese:"动物认知",category:"其他与跨学科"},
+  {id:"psy_1730",english:"cognitive ethology",chinese:"认知动物行为学",category:"其他与跨学科"},
+  {id:"psy_1731",english:"evolutionary psychology",chinese:"进化心理学",category:"其他与跨学科"},
+  {id:"psy_1732",english:"behavioral economics",chinese:"行为经济学",category:"其他与跨学科"},
+  {id:"psy_1733",english:"neuroeconomics",chinese:"神经经济学",category:"其他与跨学科"},
+  {id:"psy_1734",english:"nudge",chinese:"助推",category:"其他与跨学科"},
+  {id:"psy_1735",english:"bias",chinese:"偏差",category:"其他与跨学科"},
+  {id:"psy_1736",english:"heuristics",chinese:"启发式",category:"其他与跨学科"},
+  {id:"psy_1737",english:"cognitive bias",chinese:"认知偏差",category:"其他与跨学科"},
+  {id:"psy_1738",english:"Dunning-Kruger effect",chinese:"达克效应",category:"其他与跨学科"},
+  {id:"psy_1739",english:"philosophy of mind",chinese:"心灵哲学",category:"其他与跨学科"},
+  {id:"psy_1740",english:"qualia",chinese:"感质",category:"其他与跨学科"},
+  {id:"psy_1741",english:"free will",chinese:"自由意志",category:"其他与跨学科"},
+  {id:"psy_1742",english:"determinism",chinese:"决定论",category:"其他与跨学科"},
+  {id:"psy_1743",english:"compatibilism",chinese:"相容论",category:"其他与跨学科"},
+  {id:"psy_1744",english:"ethics",chinese:"伦理",category:"其他与跨学科"},
+  {id:"psy_1745",english:"informed consent",chinese:"知情同意",category:"其他与跨学科"},
+  {id:"psy_1746",english:"deception",chinese:"欺骗",category:"其他与跨学科"},
+  {id:"psy_1747",english:"debriefing",chinese:"事后解释",category:"其他与跨学科"},
+  {id:"psy_1748",english:"confidentiality",chinese:"保密",category:"其他与跨学科"},
+  {id:"psy_1749",english:"dual relationship",chinese:"双重关系",category:"其他与跨学科"},
+  {id:"psy_1750",english:"resilience",chinese:"心理韧性",category:"其他与跨学科"},
+  {id:"psy_1751",english:"well-being",chinese:"幸福感",category:"其他与跨学科"},
+  {id:"psy_1752",english:"quality of life",chinese:"生活质量",category:"其他与跨学科"},
+  {id:"psy_1753",english:"happiness",chinese:"幸福",category:"其他与跨学科"},
+  {id:"psy_1754",english:"creativity",chinese:"创造力",category:"其他与跨学科"},
+  {id:"psy_1755",english:"divergent thinking",chinese:"发散思维",category:"其他与跨学科"},
+  {id:"psy_1756",english:"convergent thinking",chinese:"聚合思维",category:"其他与跨学科"},
+  {id:"psy_1757",english:"intuition",chinese:"直觉",category:"其他与跨学科"},
+  {id:"psy_1758",english:"common sense",chinese:"常识",category:"其他与跨学科"},
+  {id:"psy_1759",english:"paradigm",chinese:"范式",category:"其他与跨学科"},
+  {id:"psy_1760",english:"paradigm shift",chinese:"范式转移",category:"其他与跨学科"},
+  {id:"psy_1761",english:"Kuhn",chinese:"库恩",category:"其他与跨学科"},
+  {id:"psy_1762",english:"zeitgeist",chinese:"时代精神",category:"其他与跨学科"},
+  {id:"psy_1763",english:"APA",chinese:"美国心理学会",category:"其他与跨学科"}
+];
+
+// ============================================================
+// STORAGE LAYER
+// ============================================================
+const Storage = {
+  _available: null,
+
+  isAvailable() {
+    if (this._available !== null) return this._available;
+    try {
+      const key = '__vocab_test__';
+      localStorage.setItem(key, '1');
+      localStorage.removeItem(key);
+      this._available = true;
+    } catch (e) {
+      this._available = false;
+    }
+    return this._available;
+  },
+
+  get(key, fallback = null) {
+    if (!this.isAvailable()) return fallback;
+    try {
+      const val = localStorage.getItem(key);
+      return val !== null ? JSON.parse(val) : fallback;
+    } catch (e) { return fallback; }
+  },
+
+  set(key, value) {
+    if (!this.isAvailable()) return false;
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch (e) { return false; }
+  },
+
+  remove(key) {
+    if (!this.isAvailable()) return;
+    try { localStorage.removeItem(key); } catch (e) {}
+  }
+};
+
+// ============================================================
+// INITIALIZATION & VERSION MANAGEMENT
+// ============================================================
+function initVocabulary() {
+  let words = Storage.get('vocab_words', null);
+
+  if (!words || words.length === 0) {
+    // First time: import built-in vocabulary
+    const now = Date.now();
+    words = BUILTIN_VOCABULARY.map((w, i) => ({
+      ...w,
+      mastery: 0,
+      correctCount: 0,
+      incorrectCount: 0,
+      lastReviewed: null,
+      createdAt: now + i,
+      status: null,
+      masteredAt: null
+    }));
+    Storage.set('vocab_words', words);
+    Storage.set('vocab_version', APP_VERSION);
+    return words;
+  }
+
+  // Check version
+  const storedVersion = Storage.get('vocab_version', null);
+  if (storedVersion !== APP_VERSION) {
+    // New version: merge new words
+    const existingIds = new Set(words.map(w => w.id));
+    const now = Date.now();
+    let newCount = 0;
+    BUILTIN_VOCABULARY.forEach((w, i) => {
+      if (!existingIds.has(w.id)) {
+        words.push({
+          ...w,
+          mastery: 0,
+          correctCount: 0,
+          incorrectCount: 0,
+          lastReviewed: null,
+          createdAt: now + i,
+          status: null,
+          masteredAt: null
+        });
+        newCount++;
+      }
+    });
+    if (newCount > 0) {
+      Storage.set('vocab_words', words);
+    }
+    Storage.set('vocab_version', APP_VERSION);
+  }
+
+  // Backward compat: ensure all words have status and masteredAt
+  let needsSave = false;
+  for (const w of words) {
+    if (w.status === undefined) { w.status = null; needsSave = true; }
+    if (w.masteredAt === undefined) { w.masteredAt = null; needsSave = true; }
+  }
+  if (needsSave) Storage.set('vocab_words', words);
+
+  return words;
+}
+
+function initSettings() {
+  const defaults = {
+    dailyGoal: 10,
+    filterCategories: []
+  };
+  let settings = Storage.get('vocab_settings', null);
+  if (!settings) {
+    settings = defaults;
+    Storage.set('vocab_settings', settings);
+  }
+  // Merge any missing keys
+  let changed = false;
+  for (const key of Object.keys(defaults)) {
+    if (!(key in settings)) {
+      settings[key] = defaults[key];
+      changed = true;
+    }
+  }
+  if (changed) Storage.set('vocab_settings', settings);
+  return settings;
+}
+
+// ============================================================
+// APP STATE
+// ============================================================
+const App = {
+  words: [],
+  settings: {},
+  dailyProgress: null,  // current day's progress
+  currentTab: 'wordbank',
+  categoryFilter: '全部',
+  statusFilter: null,  // null=还未记, 'mastered'=已记住, 'removed'=剔除
+  searchQuery: '',
+  editingWordId: null,
+};
+
+// ============================================================
+// HELPERS
+// ============================================================
+function $(sel) { return document.querySelector(sel); }
+function $$(sel) { return document.querySelectorAll(sel); }
+function today() { return new Date().toISOString().split('T')[0]; }
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function showToast(msg, duration = 2000) {
+  const container = $('#toast-container');
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.textContent = msg;
+  container.appendChild(el);
+  setTimeout(() => { el.remove(); }, duration);
+}
+
+function showModal(content, onClose) {
+  const container = $('#modal-container');
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.innerHTML = `<div class="modal-sheet">${content}</div>`;
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) { overlay.remove(); if (onClose) onClose(); }
+  });
+  container.appendChild(overlay);
+  return overlay;
+}
+
+function confirmDialog(msg) {
+  return new Promise((resolve) => {
+    const overlay = showModal(`
+      <p style="font-size:16px;margin-bottom:20px;text-align:center;">${msg}</p>
+      <div style="display:flex;gap:10px;">
+        <button class="btn btn-outline btn-block cancel-btn">取消</button>
+        <button class="btn btn-danger btn-block confirm-btn">确认</button>
+      </div>
+    `);
+    overlay.querySelector('.cancel-btn').onclick = () => { overlay.remove(); resolve(false); };
+    overlay.querySelector('.confirm-btn').onclick = () => { overlay.remove(); resolve(true); };
+    overlay.querySelector('.modal-sheet').onclick = (e) => e.stopPropagation();
+  });
+}
+
+function getCategories() {
+  const cats = new Map();
+  for (const w of App.words) {
+    cats.set(w.category, (cats.get(w.category) || 0) + 1);
+  }
+  return Array.from(cats.entries()).sort((a, b) => b[1] - a[1]);
+}
+
+function getMasteryStars(mastery) {
+  const filled = Math.floor(mastery);
+  const half = mastery - filled >= 0.5 ? 1 : 0;
+  const empty = 5 - filled - half;
+  return '★'.repeat(filled) + (half ? '☆' : '') + '☆'.repeat(empty);
+}
+
+function filterWords() {
+  let result = [...App.words];
+  // Status filter (还未记/已记住/剔除)
+  if (App.statusFilter === 'removed') {
+    result = result.filter(w => w.status === 'removed');
+  } else if (App.statusFilter === 'mastered') {
+    result = result.filter(w => w.status === 'mastered');
+  } else {
+    // 默认"还未记": status is null or undefined
+    result = result.filter(w => w.status === null || w.status === undefined);
+  }
+  if (App.categoryFilter !== '全部') {
+    result = result.filter(w => w.category === App.categoryFilter);
+  }
+  if (App.searchQuery) {
+    const q = App.searchQuery.toLowerCase();
+    result = result.filter(w =>
+      w.english.toLowerCase().includes(q) || w.chinese.includes(q)
+    );
+  }
+  return result;
+}
+
+// ============================================================
+// TAB SWITCHING
+// ============================================================
+function switchTab(tab) {
+  App.currentTab = tab;
+  $$('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+  $$('.tab-content').forEach(c => c.classList.toggle('active', c.id === `tab-${tab}`));
+  renderCurrentTab();
+}
+
+function renderCurrentTab() {
+  switch (App.currentTab) {
+    case 'wordbank': renderWordBank(); break;
+    case 'quiz': renderQuiz(); break;
+    case 'stats': renderStats(); break;
+    case 'settings': renderSettings(); break;
+  }
+}
+
+// ============================================================
+// TAB 1: WORD BANK
+// ============================================================
+function renderWordBank() {
+  const cats = getCategories();
+  const allCount = App.words.length;
+  const filtered = filterWords();
+
+  // Status filter chips
+  const sf = App.statusFilter;
+  const statusChips = `
+    <span class="cat-chip${sf === null ? ' active' : ''}" data-status="">还未记</span>
+    <span class="cat-chip${sf === 'mastered' ? ' active' : ''}" data-status="mastered">已记住</span>
+    <span class="cat-chip${sf === 'removed' ? ' active' : ''}" data-status="removed">剔除</span>
+  `;
+
+  // Category chips
+  const selectedCat = App.categoryFilter;
+  let catChips = `<span class="cat-chip${selectedCat==='全部'?' active':''}" data-cat="全部">全部<span class="count">${allCount}</span></span>`;
+  for (const [cat, count] of cats) {
+    catChips += `<span class="cat-chip${selectedCat===cat?' active':''}" data-cat="${cat}">${cat}<span class="count">${count}</span></span>`;
+  }
+
+  let wordCards = '';
+  if (filtered.length === 0) {
+    const emptyMsg = App.statusFilter === 'removed' ? '没有剔除的单词' :
+      App.statusFilter === 'mastered' ? '还没有标记为已记住的单词' :
+      App.searchQuery ? '没有匹配的单词' : '还没有单词，点击 + 添加';
+    wordCards = `<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">${emptyMsg}</div></div>`;
+  } else {
+    for (const w of filtered) {
+      let actionBtns = '';
+      if (w.status === 'removed') {
+        actionBtns = `<button class="btn btn-xs btn-outline restore-btn" data-id="${w.id}">恢复</button>`;
+      } else {
+        const masteredLabel = w.status === 'mastered' ? '取消记住' : '已记住';
+        actionBtns = `
+          <button class="btn btn-xs btn-primary mastered-btn" data-id="${w.id}">${masteredLabel}</button>
+          <button class="btn btn-xs btn-outline remove-btn" data-id="${w.id}" style="color:var(--danger);border-color:var(--danger-light);">剔除</button>
+        `;
+      }
+      wordCards += `
+        <div class="word-card" data-id="${w.id}">
+          <div class="word-info">
+            <div class="word-en">${w.english}</div>
+            <div class="word-cn">${w.chinese}</div>
+            <div class="word-meta">
+              <span class="tag tag-default">${w.category}</span>
+              <span class="mastery-stars" style="color:#F59E0B">${getMasteryStars(w.mastery)}</span>
+            </div>
+          </div>
+          <div class="word-actions">${actionBtns}</div>
+        </div>`;
+    }
+  }
+
+  $('#tab-wordbank').innerHTML = `
+    <div class="search-wrap">
+      <span class="search-icon">🔍</span>
+      <input class="input" id="word-search" type="text" placeholder="搜索英文或中文..." value="${App.searchQuery}">
+    </div>
+    <div class="category-scroll" id="status-scroll">${statusChips}</div>
+    <div class="category-scroll" id="cat-scroll">${catChips}</div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <span class="text-sm text-muted">共 ${filtered.length} 个单词</span>
+      <button class="btn btn-primary btn-sm" id="btn-add-word">+ 添加</button>
+    </div>
+    <div id="word-list">${wordCards}</div>
+  `;
+
+  // Bind events
+  $('#word-search').addEventListener('input', (e) => {
+    App.searchQuery = e.target.value;
+    renderWordBank();
+  });
+  $('#status-scroll').addEventListener('click', (e) => {
+    const chip = e.target.closest('.cat-chip');
+    if (!chip || chip.dataset.status === undefined) return;
+    App.statusFilter = chip.dataset.status === '' ? null : chip.dataset.status;
+    renderWordBank();
+  });
+  $('#cat-scroll').addEventListener('click', (e) => {
+    const chip = e.target.closest('.cat-chip');
+    if (!chip || !chip.dataset.cat) return;
+    App.categoryFilter = chip.dataset.cat;
+    renderWordBank();
+  });
+  $('#btn-add-word').addEventListener('click', openAddWordModal);
+  // Word card click → edit (but not when clicking action buttons)
+  $$('#word-list .word-card').forEach(card => {
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      openEditWordModal(card.dataset.id);
+    });
+  });
+  // Mastered / Un-mastered button
+  $$('.mastered-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const word = App.words.find(w => w.id === btn.dataset.id);
+      if (word) setWordStatus(word, word.status === 'mastered' ? null : 'mastered');
+    });
+  });
+  // Remove button
+  $$('.remove-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const word = App.words.find(w => w.id === btn.dataset.id);
+      if (word) setWordStatus(word, 'removed');
+    });
+  });
+  // Restore button (in 剔除 view)
+  $$('.restore-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const word = App.words.find(w => w.id === btn.dataset.id);
+      if (word) setWordStatus(word, null);
+    });
+  });
+}
+
+function setWordStatus(word, newStatus) {
+  word.status = newStatus;
+  word.masteredAt = newStatus === 'mastered' ? Date.now() : null;
+  Storage.set('vocab_words', App.words);
+  renderWordBank();
+  const labels = { master: '已记住', removed: '已剔除', restored: '已恢复' };
+  const key = newStatus === 'mastered' ? 'mastered' : newStatus === 'removed' ? 'removed' : 'restored';
+  showToast(key === 'mastered' ? `✅ 已记住 "${word.english}"` :
+            key === 'removed' ? `🗑 已剔除 "${word.english}"` :
+            `🔄 已恢复 "${word.english}"`);
+}
+
+function openAddWordModal() {
+  const cats = getCategories();
+  let catOptions = cats.map(([c]) => `<option value="${c}">${c}</option>`).join('');
+  const overlay = showModal(`
+    <h3 style="margin-bottom:16px;">添加单词</h3>
+    <input class="input mb-8" id="add-en" type="text" placeholder="英文" autocomplete="off">
+    <input class="input mb-8" id="add-cn" type="text" placeholder="中文释义">
+    <select class="input mb-16" id="add-cat">
+      <option value="">选择分类</option>
+      ${catOptions}
+      <option value="__new__">+ 新建分类</option>
+    </select>
+    <input class="input mb-16 hidden" id="add-newcat" type="text" placeholder="输入新分类名称">
+    <button class="btn btn-primary btn-block" id="confirm-add">确认添加</button>
+  `);
+
+  const catSelect = overlay.querySelector('#add-cat');
+  const newCatInput = overlay.querySelector('#add-newcat');
+  catSelect.addEventListener('change', () => {
+    newCatInput.classList.toggle('hidden', catSelect.value !== '__new__');
+  });
+  overlay.querySelector('#confirm-add').addEventListener('click', () => {
+    const en = overlay.querySelector('#add-en').value.trim();
+    const cn = overlay.querySelector('#add-cn').value.trim();
+    let cat = catSelect.value;
+    if (cat === '__new__') cat = newCatInput.value.trim();
+    if (!en || !cn || !cat) { showToast('请填写完整信息'); return; }
+    App.words.push({
+      id: 'w_' + Date.now(),
+      english: en,
+      chinese: cn,
+      category: cat,
+      mastery: 0,
+      correctCount: 0,
+      incorrectCount: 0,
+      lastReviewed: null,
+      createdAt: Date.now(),
+      status: null,
+      masteredAt: null
+    });
+    Storage.set('vocab_words', App.words);
+    overlay.remove();
+    renderWordBank();
+    showToast('✅ 已添加');
+  });
+}
+
+function openEditWordModal(wordId) {
+  const w = App.words.find(x => x.id === wordId);
+  if (!w) return;
+  const cats = getCategories();
+  let catOptions = cats.map(([c]) => `<option value="${c}" ${c===w.category?'selected':''}>${c}</option>`).join('');
+  const overlay = showModal(`
+    <h3 style="margin-bottom:16px;">编辑单词</h3>
+    <input class="input mb-8" id="edit-en" type="text" value="${w.english}" placeholder="英文">
+    <input class="input mb-8" id="edit-cn" type="text" value="${w.chinese}" placeholder="中文释义">
+    <select class="input mb-12" id="edit-cat">${catOptions}<option value="__new__">+ 新建分类</option></select>
+    <input class="input mb-12 hidden" id="edit-newcat" type="text" placeholder="输入新分类名称">
+    <div style="display:flex;gap:10px;">
+      <button class="btn btn-danger btn-block" id="confirm-delete">删除</button>
+      <button class="btn btn-primary btn-block" id="confirm-save">保存</button>
+    </div>
+  `);
+
+  const catSelect = overlay.querySelector('#edit-cat');
+  const newCatInput = overlay.querySelector('#edit-newcat');
+  catSelect.addEventListener('change', () => {
+    newCatInput.classList.toggle('hidden', catSelect.value !== '__new__');
+  });
+  overlay.querySelector('#confirm-save').addEventListener('click', () => {
+    w.english = overlay.querySelector('#edit-en').value.trim();
+    w.chinese = overlay.querySelector('#edit-cn').value.trim();
+    let cat = catSelect.value;
+    if (cat === '__new__') cat = newCatInput.value.trim();
+    if (!w.english || !w.chinese || !cat) { showToast('请填写完整信息'); return; }
+    w.category = cat;
+    Storage.set('vocab_words', App.words);
+    overlay.remove();
+    renderWordBank();
+    showToast('✅ 已保存');
+  });
+  overlay.querySelector('#confirm-delete').addEventListener('click', async () => {
+    const confirmed = await confirmDialog(`确定要删除 "${w.english}" 吗？`);
+    if (confirmed) {
+      App.words = App.words.filter(x => x.id !== wordId);
+      Storage.set('vocab_words', App.words);
+      overlay.remove();
+      renderWordBank();
+      showToast('🗑️ 已删除');
+    }
+  });
+}
+
+// ============================================================
+// TAB 2: QUIZ — Daily Task Engine
+// ============================================================
+function getDailyProgress() {
+  const td = today();
+  let dp = Storage.get('vocab_daily', null);
+  // Clean old dates
+  if (dp) {
+    const keys = Object.keys(dp).filter(k => k !== td);
+    for (const k of keys) {
+      const d = new Date(k);
+      const cutoff = new Date();
+      cutoff.setDate(cutoff.getDate() - 7);
+      if (d < cutoff) delete dp[k];
+    }
+  }
+  if (!dp || !dp[td]) {
+    if (!dp) dp = {};
+    dp[td] = {
+      date: td,
+      wordIds: [],
+      questionQueue: [],
+      currentIndex: 0,
+      completed: false,
+      results: [],
+      startedAt: null,
+      completedAt: null
+    };
+    Storage.set('vocab_daily', dp);
+  }
+  App.dailyProgress = dp[td];
+  return App.dailyProgress;
+}
+
+function initDailyTask() {
+  const dp = getDailyProgress();
+
+  // If already completed today
+  if (dp.completed && dp.questionQueue.length > 0) {
+    return dp;
+  }
+
+  // If already in progress, restore
+  if (dp.questionQueue.length > 0 && dp.currentIndex < dp.questionQueue.length) {
+    return dp;
+  }
+
+  // Select words from "已记住" pool only
+  const { dailyGoal, filterCategories } = App.settings;
+  let pool = App.words.filter(w => w.status === 'mastered');
+  if (filterCategories.length > 0) {
+    pool = pool.filter(w => filterCategories.includes(w.category));
+  }
+  if (pool.length === 0) {
+    showToast('没有已记住的单词，请先在单词库中标记');
+    return null;
+  }
+
+  // Sort: newer masteredAt first, then lower mastery first (越后添加越优先，越不熟练越优先)
+  const sorted = [...pool].sort((a, b) => {
+    const maA = a.masteredAt || 0;
+    const maB = b.masteredAt || 0;
+    if (maB !== maA) return maB - maA; // newer first
+    return a.mastery - b.mastery; // lower mastery first
+  });
+
+  const actualGoal = Math.min(dailyGoal, sorted.length);
+  const selected = sorted.slice(0, actualGoal);
+
+  // Save word snapshots for potential rollback on exit
+  dp.wordSnapshots = {};
+  for (const w of selected) {
+    dp.wordSnapshots[w.id] = {
+      mastery: w.mastery,
+      correctCount: w.correctCount,
+      incorrectCount: w.incorrectCount
+    };
+  }
+
+  // Generate question queue: for each word, 1 en2cn + 1 cn2en = 2 questions
+  const queue = [];
+  for (const w of selected) {
+    queue.push({ wordId: w.id, mode: 'en2cn' });
+    queue.push({ wordId: w.id, mode: 'cn2en' });
+  }
+
+  dp.wordIds = selected.map(w => w.id);
+  dp.questionQueue = shuffle(queue);
+  dp.currentIndex = 0;
+  dp.completed = false;
+  dp.results = [];
+  dp.startedAt = Date.now();
+  dp.completedAt = null;
+
+  // Save progress to word data
+  Storage.set('vocab_words', App.words);
+  const fullDaily = Storage.get('vocab_daily', {});
+  fullDaily[today()] = dp;
+  Storage.set('vocab_daily', fullDaily);
+
+  return dp;
+}
+
+function getQuizContext() {
+  const dp = App.dailyProgress;
+  if (!dp || dp.questionQueue.length === 0) return null;
+  if (dp.currentIndex >= dp.questionQueue.length) return null;
+  const q = dp.questionQueue[dp.currentIndex];
+  const word = App.words.find(w => w.id === q.wordId);
+  if (!word) return null;
+  return { dp, q, word, index: dp.currentIndex, total: dp.questionQueue.length };
+}
+
+function submitAnswer(answer) {
+  const ctx = getQuizContext();
+  if (!ctx) return;
+
+  const { dp, q, word } = ctx;
+  let correct = false;
+
+  if (q.mode === 'en2cn') {
+    correct = (answer === word.chinese);
+  } else {
+    correct = (answer.trim().toLowerCase() === word.english.trim().toLowerCase());
+  }
+
+  // Save result
+  dp.results.push({
+    wordId: word.id,
+    mode: q.mode,
+    correct,
+    userAnswer: answer,
+    timestamp: Date.now()
+  });
+
+  // Update mastery
+  if (correct) {
+    word.mastery = Math.min(5, word.mastery + 1);
+    word.correctCount++;
+  } else {
+    word.mastery = Math.max(0, word.mastery - 1);
+    word.incorrectCount++;
+  }
+  word.lastReviewed = Date.now();
+
+  // Move to next
+  dp.currentIndex++;
+
+  // Check completion
+  if (dp.currentIndex >= dp.questionQueue.length) {
+    dp.completed = true;
+    dp.completedAt = Date.now();
+  }
+
+  Storage.set('vocab_words', App.words);
+  const fullDaily2 = Storage.get('vocab_daily', {});
+  fullDaily2[today()] = dp;
+  Storage.set('vocab_daily', fullDaily2);
+
+  return correct;
+}
+
+function markUnknown(ctx) {
+  // "不认识": set word mastery to 0, remove both questions for this word from queue
+  const { dp, q } = ctx;
+  const word = App.words.find(w => w.id === q.wordId);
+  if (word) {
+    word.mastery = 0;
+    word.incorrectCount++;
+    word.lastReviewed = Date.now();
+  }
+
+  // Remove all questions for this word
+  dp.questionQueue = dp.questionQueue.filter(item => item.wordId !== q.wordId);
+  // Adjust currentIndex if needed
+  if (dp.currentIndex >= dp.questionQueue.length) {
+    dp.completed = true;
+    dp.completedAt = Date.now();
+  }
+
+  Storage.set('vocab_words', App.words);
+  const fullDailyX = Storage.get('vocab_daily', {});
+  fullDailyX[today()] = dp;
+  Storage.set('vocab_daily', fullDailyX);
+  showToast(`❓ "${word ? word.english : ''}" 已标记为不认识`);
+}
+
+function exitQuiz() {
+  const dp = App.dailyProgress;
+  if (!dp) return;
+
+  // Count completed questions per word
+  const wordCompletions = {};
+  for (const r of dp.results) {
+    if (!wordCompletions[r.wordId]) wordCompletions[r.wordId] = 0;
+    wordCompletions[r.wordId]++;
+  }
+
+  // Rollback words with <2 completed questions
+  if (dp.wordSnapshots) {
+    for (const wordId of dp.wordIds) {
+      const completed = wordCompletions[wordId] || 0;
+      if (completed < 2) {
+        const snap = dp.wordSnapshots[wordId];
+        if (snap) {
+          const word = App.words.find(w => w.id === wordId);
+          if (word) {
+            word.mastery = snap.mastery;
+            word.correctCount = snap.correctCount;
+            word.incorrectCount = snap.incorrectCount;
+          }
+        }
+      }
+    }
+  }
+
+  dp.completed = true;
+  dp.completedAt = Date.now();
+
+  Storage.set('vocab_words', App.words);
+  const fullDailyY = Storage.get('vocab_daily', {});
+  fullDailyY[today()] = dp;
+  Storage.set('vocab_daily', fullDailyY);
+  renderQuizResults();
+  showToast('📋 测试已结束');
+}
+
+function getQuizResults() {
+  const dp = App.dailyProgress;
+  if (!dp) return null;
+
+  const total = dp.results.length;
+  const correct = dp.results.filter(r => r.correct).length;
+  const accuracy = total > 0 ? Math.round((correct / total) * 100) : 0;
+
+  // Group by word
+  const byWord = {};
+  for (const r of dp.results) {
+    if (!byWord[r.wordId]) {
+      const w = App.words.find(x => x.id === r.wordId);
+      byWord[r.wordId] = { word: w, en2cn: null, cn2en: null };
+    }
+    byWord[r.wordId][r.mode] = r.correct;
+  }
+
+  // Wrong words (any mode wrong)
+  const wrongWords = Object.values(byWord).filter(v => v.en2cn === false || v.cn2en === false);
+
+  return { total, correct, accuracy, byWord: Object.values(byWord), wrongWords, dp };
+}
+
+// Generate en2cn options (4 choices)
+function generateEn2CnOptions(correctWord) {
+  const correctCn = correctWord.chinese;
+  let distractors = App.words
+    .filter(w => w.id !== correctWord.id && w.chinese !== correctCn)
+    .map(w => w.chinese);
+
+  // Prefer same category
+  const sameCat = App.words
+    .filter(w => w.id !== correctWord.id && w.category === correctWord.category && w.chinese !== correctCn)
+    .map(w => w.chinese);
+
+  if (sameCat.length >= 3) {
+    distractors = sameCat;
+  }
+
+  distractors = [...new Set(distractors)];
+  distractors = shuffle(distractors).slice(0, 3);
+
+  const options = shuffle([correctCn, ...distractors]);
+  return options;
+}
+
+// ============================================================
+// TAB 2: QUIZ — UI Rendering
+// ============================================================
+function renderQuiz() {
+  const dp = getDailyProgress();
+  if (!dp) {
+    $('#tab-quiz').innerHTML = `<div class="empty-state"><div class="empty-icon">📭</div><div class="empty-text">词库为空</div></div>`;
+    return;
+  }
+
+  // Completed state
+  if (dp.completed && dp.questionQueue.length > 0) {
+    renderQuizResults();
+    return;
+  }
+
+  // Not started
+  if (dp.questionQueue.length === 0 && !dp.completed) {
+    renderQuizStart();
+    return;
+  }
+
+  // In progress
+  if (dp.currentIndex < dp.questionQueue.length) {
+    renderQuizQuestion();
+    return;
+  }
+
+  // All questions done
+  renderQuizResults();
+}
+
+function renderQuizStart() {
+  const { dailyGoal } = App.settings;
+  const pool = App.words.filter(w => w.status === 'mastered');
+  const filteredPool = App.settings.filterCategories.length > 0
+    ? pool.filter(w => App.settings.filterCategories.includes(w.category))
+    : pool;
+  const actualGoal = Math.min(dailyGoal, filteredPool.length);
+
+  // Check if session in progress
+  const dp = App.dailyProgress;
+
+  $('#tab-quiz').innerHTML = `
+    <div class="card text-center" style="padding:40px 20px;">
+      <div style="font-size:64px;margin-bottom:12px;">🎯</div>
+      <div style="font-size:20px;font-weight:700;margin-bottom:8px;">
+        ${dp && dp.wordIds.length > 0 && !dp.completed ? '继续答题' : '背单词'}
+      </div>
+      <div style="font-size:14px;color:var(--text-secondary);margin-bottom:8px;">
+        目标：${actualGoal} 个单词，共 ${actualGoal * 2} 道题
+      </div>
+      <div style="font-size:13px;color:var(--text-muted);margin-bottom:24px;">
+        包含英选中 + 中输英，题目随机打乱
+      </div>
+      <button class="btn btn-primary btn-lg btn-block" id="btn-start-quiz">
+        ${dp && dp.wordIds.length > 0 && !dp.completed ? '继续答题' : '开始背单词'}
+      </button>
+      ${pool.length === 0 ? '<p class="text-muted text-sm mt-16">还没有已记住的单词，请先在单词库中标记</p>' : ''}
+    </div>
+  `;
+
+  $('#btn-start-quiz').addEventListener('click', () => {
+    initDailyTask();
+    renderQuiz();
+  });
+}
+
+function renderQuizQuestion() {
+  const ctx = getQuizContext();
+  if (!ctx) { renderQuizStart(); return; }
+
+  const { dp, q, word, index, total } = ctx;
+  const pct = Math.round((index / total) * 100);
+  const remaining = App.dailyProgress ? App.dailyProgress.wordIds.length : 0;
+
+  let questionHTML = '';
+  if (q.mode === 'en2cn') {
+    const options = generateEn2CnOptions(word);
+    questionHTML = `
+      <div class="quiz-card bounce-in">
+        <span class="quiz-type-tag en2cn">📖 英选中</span>
+        <div class="quiz-word">${word.english}</div>
+        <div style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">选择正确的中文意思</div>
+        <div class="options-grid" id="options-grid">
+          ${options.map((opt, i) => `
+            <button class="option-btn" data-answer="${opt}">${opt}</button>
+          `).join('')}
+        </div>
+        <div style="display:flex;gap:12px;justify-content:center;margin-top:20px;">
+          <span class="skip-link" id="btn-unknown">❓ 不认识</span>
+        </div>
+      </div>`;
+  } else {
+    questionHTML = `
+      <div class="quiz-card bounce-in">
+        <span class="quiz-type-tag cn2en">✏️ 中输英</span>
+        <div class="quiz-word" style="font-size:24px;">${word.chinese}</div>
+        <div style="font-size:13px;color:var(--text-muted);margin-bottom:16px;">输入英文拼写</div>
+        <input class="input text-center" id="input-cn2en" type="text" placeholder="输入英文..." autocomplete="off" autocapitalize="off" autocorrect="off" style="font-size:20px;text-align:center;">
+        <button class="btn btn-primary btn-block mt-12" id="btn-submit-cn2en">确认</button>
+        <div style="display:flex;gap:12px;justify-content:center;margin-top:16px;">
+          <span class="skip-link" id="btn-unknown">❓ 不认识</span>
+        </div>
+      </div>`;
+  }
+
+  $('#tab-quiz').innerHTML = `
+    <div class="mb-12">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+        <span class="text-sm text-muted">第 ${index + 1}/${total} 题</span>
+        <button class="btn btn-xs btn-outline" id="btn-exit-quiz" style="color:var(--danger);border-color:var(--danger-light);">退出测试</button>
+      </div>
+      <div class="progress-bar"><div class="fill" style="width:${pct}%"></div></div>
+    </div>
+    ${questionHTML}
+  `;
+
+  // Bind events
+  if (q.mode === 'en2cn') {
+    $$('#options-grid .option-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const isCorrect = submitAnswer(btn.dataset.answer);
+        // Disable all buttons and show correct/wrong
+        const allBtns = $$('#options-grid .option-btn');
+        allBtns.forEach(b => {
+          b.disabled = true;
+          if (b.dataset.answer === word.chinese) b.classList.add('correct');
+        });
+        if (!isCorrect) btn.classList.add('wrong');
+        // Auto advance
+        setTimeout(() => { renderQuiz(); }, 1200);
+      });
+    });
+  } else {
+    const input = $('#input-cn2en');
+    input.focus();
+    const submitFn = () => {
+      const answer = input.value;
+      if (!answer.trim()) return;
+      const isCorrect = submitAnswer(answer);
+      // Show feedback
+      const correctAnswer = word.english;
+      const fb = document.createElement('div');
+      fb.style.cssText = `text-align:center;margin-top:12px;font-size:15px;font-weight:600;animation:bounceIn 0.3s ease;`;
+      fb.innerHTML = isCorrect
+        ? `<span style="color:var(--success)">✅ 正确！</span>`
+        : `<span style="color:var(--danger)">❌ 错误！正确答案：${correctAnswer}</span>`;
+      input.parentNode.insertBefore(fb, input.nextSibling);
+      input.disabled = true;
+      $('#btn-submit-cn2en').disabled = true;
+      setTimeout(() => { renderQuiz(); }, 1500);
+    };
+    $('#btn-submit-cn2en').addEventListener('click', submitFn);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') submitFn();
+    });
+  }
+
+  // "不认识" button - skip word and set mastery to 0
+  const unknownBtn = $('#btn-unknown');
+  if (unknownBtn) {
+    unknownBtn.addEventListener('click', () => {
+      markUnknown(ctx);
+      renderQuiz();
+    });
+  }
+
+  // Exit quiz button
+  const exitBtn = $('#btn-exit-quiz');
+  if (exitBtn) {
+    exitBtn.addEventListener('click', async () => {
+      const confirmed = await confirmDialog('确定要退出此次测试吗？\n已完成两题的单词会正常统计，只完成一题或未完成的单词将不计入统计。');
+      if (confirmed) exitQuiz();
+    });
+  }
+}
+
+function renderQuizResults() {
+  const results = getQuizResults();
+  if (!results) { renderQuizStart(); return; }
+
+  const { total, correct, accuracy, wrongWords } = results;
+  let emoji = accuracy >= 90 ? '🎉' : accuracy >= 70 ? '👍' : accuracy >= 50 ? '💪' : '📚';
+
+  let wrongHTML = '';
+  if (wrongWords.length > 0) {
+    wrongHTML = `
+      <div class="card">
+        <h4 style="margin-bottom:12px;">📝 错词回顾</h4>
+        ${wrongWords.map(v => `
+          <div class="result-word-item">
+            <div>
+              <span class="r-word">${v.word.english}</span>
+              <span class="text-muted text-sm" style="margin-left:8px;">${v.word.chinese}</span>
+            </div>
+            <div class="r-icons">
+              ${v.en2cn === false ? '❌' : v.en2cn === true ? '✅' : '—'}
+              <span style="font-size:11px;">选中</span>
+              ${v.cn2en === false ? '❌' : v.cn2en === true ? '✅' : '—'}
+              <span style="font-size:11px;">拼写</span>
+            </div>
+          </div>
+        `).join('')}
+      </div>`;
+  }
+
+  $('#tab-quiz').innerHTML = `
+    <div class="card result-summary">
+      <div style="font-size:48px;margin-bottom:8px;">${emoji}</div>
+      <div class="big-score">${accuracy}%</div>
+      <div class="score-label">正确率 · ${correct}/${total} 题正确</div>
+      <div class="score-label mt-12">
+        🎯 本次测试：${App.dailyProgress.wordIds.length} 词（${App.dailyProgress.questionQueue.length} 题）
+      </div>
+    </div>
+    ${wrongHTML}
+    <button class="btn btn-primary btn-block mt-16" id="btn-retry">🔄 再来一组（额外复习）</button>
+  `;
+
+  $('#btn-retry').addEventListener('click', () => {
+    // Create a new session for extra practice (doesn't override daily completion)
+    // Use same wordIds but regenerate questions
+    const dp = App.dailyProgress;
+    const words = dp.wordIds.map(id => App.words.find(w => w.id === id)).filter(Boolean);
+    const queue = [];
+    for (const w of words) {
+      queue.push({ wordId: w.id, mode: 'en2cn' });
+      queue.push({ wordId: w.id, mode: 'cn2en' });
+    }
+    dp.questionQueue = shuffle(queue);
+    dp.currentIndex = 0;
+    dp.completed = false;
+    dp.results = [];
+    dp.startedAt = Date.now();
+    dp.completedAt = null;
+    const fullDaily5 = Storage.get('vocab_daily', {});
+    fullDaily5[today()] = dp;
+    Storage.set('vocab_daily', fullDaily5);
+    renderQuiz();
+    showToast('🔄 开始额外复习！');
+  });
+}
+
+// ============================================================
+// TAB 3: STATS
+// ============================================================
+function renderStats() {
+  const td = today();
+
+  // Streak calculation
+  let streak = 0;
+  const allDaily = Storage.get('vocab_daily', {});
+  const dates = Object.keys(allDaily).filter(d => allDaily[d] && allDaily[d].completed).sort().reverse();
+  if (dates.length > 0) {
+    streak = 1;
+    const todayDate = new Date(td);
+    for (let i = 0; i < dates.length; i++) {
+      const d = new Date(dates[i]);
+      const expected = new Date(todayDate);
+      expected.setDate(expected.getDate() - i);
+      if (d.toISOString().split('T')[0] === expected.toISOString().split('T')[0]) {
+        if (i > 0) streak++;
+      } else {
+        break;
+      }
+    }
+    if (!dates.includes(td)) {
+      let fromYesterday = 0;
+      const yesterday = new Date();
+      yesterday.setDate(yesterday.getDate() - 1);
+      for (let i = 0; i < dates.length; i++) {
+        const d = new Date(dates[i]);
+        const expected = new Date(yesterday);
+        expected.setDate(expected.getDate() - i);
+        if (d.toISOString().split('T')[0] === expected.toISOString().split('T')[0]) {
+          fromYesterday++;
+        } else { break; }
+      }
+      streak = fromYesterday;
+    }
+  }
+
+  // New stat calculations
+  const vocabTotal = App.words.filter(w => w.status !== 'removed').length;
+  const learned = App.words.filter(w => w.status === 'mastered').length;
+  const mastered = App.words.filter(w => w.status === 'mastered' && w.mastery >= 4).length;
+
+  // Mastery distribution (0-5)
+  const masteryDist = [0, 0, 0, 0, 0, 0];
+  App.words.forEach(w => { masteryDist[Math.min(5, Math.floor(w.mastery))]++; });
+
+  // Weekly chart (last 7 days)
+  const weekLabels = [];
+  const weekData = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const ds = d.toISOString().split('T')[0];
+    weekLabels.push(ds.slice(5));
+    const dayProgress = allDaily[ds];
+    weekData.push(dayProgress && dayProgress.results ? dayProgress.results.length : 0);
+  }
+  const maxWeek = Math.max(...weekData, 1);
+
+  $('#tab-stats').innerHTML = `
+    <div class="stat-grid">
+      <div class="stat-item">
+        <div class="stat-value">📖 ${vocabTotal}</div>
+        <div class="stat-label">词库总量</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value">📚 ${learned}</div>
+        <div class="stat-label">已学单词</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value">⭐ ${mastered}</div>
+        <div class="stat-label">已掌握</div>
+      </div>
+      <div class="stat-item">
+        <div class="stat-value">🔥 ${streak}</div>
+        <div class="stat-label">连续打卡天数</div>
+      </div>
+    </div>
+
+    <div class="card mb-12">
+      <h4 style="margin-bottom:12px;">📊 掌握度分布</h4>
+      <div style="display:flex;flex-direction:column;gap:6px;">
+        ${[5, 4, 3, 2, 1, 0].map(lv => `
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--border);">
+            <span style="font-weight:600;">${'★'.repeat(lv)}${lv<5?'☆'.repeat(5-lv):''}</span>
+            <span style="color:var(--text-secondary);">${masteryDist[lv]} 个</span>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="card">
+      <h4 style="margin-bottom:12px;">📅 本周学习量</h4>
+      <div class="bar-chart">
+        ${weekLabels.map((label, i) => `
+          <div class="bar-col">
+            <div class="bar" style="height:${weekData[i] / maxWeek * 100}%;${weekData[i]===0?'background:var(--border);':''}"></div>
+            <div class="bar-label">${label}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  `;
+}
+
+// ============================================================
+// TAB 4: SETTINGS
+// ============================================================
+function renderSettings() {
+  const { dailyGoal, filterCategories } = App.settings;
+  const cats = getCategories();
+
+  let catFilterHTML = cats.map(([cat, count]) => `
+    <span class="cat-chip${filterCategories.includes(cat)?' active':''}" data-cat="${cat}">
+      ${cat}<span class="count">${count}</span>
+    </span>
+  `).join('');
+
+  $('#tab-settings').innerHTML = `
+    <div class="card setting-group">
+      <div class="setting-label">每次背词数</div>
+      <div class="setting-row">
+        <span class="text-sm text-muted">每次测试的单词数量</span>
+        <div class="stepper">
+          <button class="step-btn" id="goal-minus">−</button>
+          <span class="step-value">${dailyGoal}</span>
+          <button class="step-btn" id="goal-plus">+</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card setting-group">
+      <div class="setting-label">分类筛选</div>
+      <div class="text-sm text-muted mb-8">勾选后只背这些分类的单词（不选=全部）</div>
+      <div class="flex flex-wrap gap-8" id="cat-filter-tags">${catFilterHTML}</div>
+    </div>
+
+    <div class="card setting-group">
+      <div class="setting-label">数据管理</div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <button class="btn btn-outline btn-block" id="btn-export">📤 导出数据 (JSON)</button>
+        <button class="btn btn-outline btn-block" id="btn-import">📥 导入数据 (JSON)</button>
+        <button class="btn btn-outline btn-block" id="btn-update-vocab">🔄 同步内置词库（追加新词）</button>
+        <button class="btn btn-danger btn-block" id="btn-reset">⚠️ 重置所有数据</button>
+      </div>
+    </div>
+  `;
+
+  // Goal stepper
+  $('#goal-minus').addEventListener('click', () => {
+    App.settings.dailyGoal = Math.max(5, App.settings.dailyGoal - 5);
+    Storage.set('vocab_settings', App.settings);
+    renderSettings();
+  });
+  $('#goal-plus').addEventListener('click', () => {
+    App.settings.dailyGoal = Math.min(50, App.settings.dailyGoal + 5);
+    Storage.set('vocab_settings', App.settings);
+    renderSettings();
+  });
+
+  // Category filter
+  $('#cat-filter-tags').addEventListener('click', (e) => {
+    const chip = e.target.closest('.cat-chip');
+    if (!chip) return;
+    const cat = chip.dataset.cat;
+    const idx = App.settings.filterCategories.indexOf(cat);
+    if (idx >= 0) {
+      App.settings.filterCategories.splice(idx, 1);
+    } else {
+      App.settings.filterCategories.push(cat);
+    }
+    Storage.set('vocab_settings', App.settings);
+    renderSettings();
+  });
+
+  // Export
+  $('#btn-export').addEventListener('click', () => {
+    const data = {
+      version: APP_VERSION,
+      exportedAt: new Date().toISOString(),
+      words: App.words,
+      settings: App.settings,
+      daily: Storage.get('vocab_daily', {})
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `dg-vocab-backup-${today()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('📤 数据已导出');
+  });
+
+  // Import
+  $('#btn-import').addEventListener('click', () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.json';
+    input.addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        if (!data.words || !Array.isArray(data.words)) {
+          throw new Error('Invalid format');
+        }
+        const confirmed = await confirmDialog(
+          `即将导入 ${data.words.length} 个单词${data.settings ? '和设置' : ''}。\n当前数据将被覆盖，确定继续？`
+        );
+        if (!confirmed) return;
+        App.words = data.words;
+        if (data.settings) App.settings = data.settings;
+        Storage.set('vocab_words', App.words);
+        Storage.set('vocab_settings', App.settings);
+        if (data.daily) Storage.set('vocab_daily', data.daily);
+        Storage.set('vocab_version', APP_VERSION);
+        showToast(`✅ 已导入 ${data.words.length} 个单词`);
+        renderSettings();
+      } catch (err) {
+        showToast('❌ 文件格式错误');
+      }
+    });
+    input.click();
+  });
+
+  // Sync built-in vocabulary
+  $('#btn-update-vocab').addEventListener('click', async () => {
+    const existingIds = new Set(App.words.map(w => w.id));
+    const newWords = BUILTIN_VOCABULARY.filter(w => !existingIds.has(w.id));
+    if (newWords.length === 0) {
+      showToast('✅ 词库已经是最新，没有新词需要添加');
+      return;
+    }
+    const confirmed = await confirmDialog(`发现 ${newWords.length} 个新词汇，是否追加到词库？（不会影响已有学习进度）`);
+    if (!confirmed) return;
+    const now = Date.now();
+    newWords.forEach((w, i) => {
+      App.words.push({ ...w, mastery: 0, correctCount: 0, incorrectCount: 0, lastReviewed: null, createdAt: now + i });
+    });
+    Storage.set('vocab_words', App.words);
+    Storage.set('vocab_version', APP_VERSION);
+    showToast(`✅ 已追加 ${newWords.length} 个新词`);
+    renderSettings();
+  });
+
+  // Reset
+  $('#btn-reset').addEventListener('click', async () => {
+    const confirmed = await confirmDialog('⚠️ 确定要重置所有数据吗？\n所有单词、进度、设置将被清除且无法恢复！');
+    if (!confirmed) return;
+    Storage.remove('vocab_words');
+    Storage.remove('vocab_settings');
+    Storage.remove('vocab_daily');
+    Storage.remove('vocab_version');
+    App.words = initVocabulary();
+    App.settings = initSettings();
+    App.categoryFilter = '全部';
+    App.searchQuery = '';
+    showToast('✅ 数据已重置');
+    renderSettings();
+    renderWordBank();
+  });
+}
+
+// ============================================================
+// INIT
+// ============================================================
+function init() {
+  // Check storage availability
+  if (!Storage.isAvailable()) {
+    showToast('⚠️ 浏览器不支持本地存储，数据不会保存', 4000);
+  }
+
+  // Load data
+  App.words = initVocabulary();
+  App.settings = initSettings();
+  getDailyProgress();
+
+  // Display version
+  $('#versionBadge').textContent = APP_VERSION;
+
+  // Tab bar events
+  $$('.tab-btn').forEach(btn => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
+  // Render initial tab
+  renderWordBank();
+
+  // Restore quiz state if there's an in-progress session
+  const dp = App.dailyProgress;
+  if (dp && dp.questionQueue.length > 0 && dp.currentIndex < dp.questionQueue.length && !dp.completed) {
+    // Quiz in progress — switch to quiz tab
+    switchTab('quiz');
+  }
+}
+
+// Start the app
+document.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
