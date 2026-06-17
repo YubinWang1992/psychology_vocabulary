@@ -1,0 +1,6 @@
+# Psycabulary — Psychology Vocabulary Learner
+# .gitignore
+.DS_Store
+*.swp
+*.tmp
+_vocab_*.js
