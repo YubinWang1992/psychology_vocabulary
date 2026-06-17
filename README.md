@@ -17,7 +17,7 @@
 
 ## 使用
 
-1. 下载 `dg-psychology-vocabulary.html`
+1. 下载 `index.html`
 2. 用浏览器打开（Chrome / Safari / Edge 均可）
 3. 手机上可添加到主屏幕，像 App 一样使用
 
